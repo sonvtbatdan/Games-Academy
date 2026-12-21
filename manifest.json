@@ -1,0 +1,169 @@
+{
+  "name": "games-academy",
+  "version": "1.0.0",
+  "license": "MIT",
+  "prefix": "gsk-",
+  "primary_engines": ["godot-4.8", "web-html5-threejs"],
+  "optional_engines": ["unity"],
+  "entry_skill": "gsk-router",
+  "skill_count": 40,
+  "chapter_count": 11,
+  "chapters": [
+    {
+      "id": "00_orchestration",
+      "number": "00",
+      "title": "Studio Router, Multi-Agent Orchestration & 3-Tier Portability",
+      "title_vi": "Tổng Đạo Diễn, Router & Điều Phối Đa Agent",
+      "skills": [
+        "gsk-router",
+        "gsk-wave-orchestrator",
+        "gsk-vram-scheduler"
+      ]
+    },
+    {
+      "id": "01_idea_and_plan",
+      "number": "01",
+      "title": "Idea, Genre Teardown, Master Plan & Theoretical Balance",
+      "title_vi": "Idea: Cấu Trúc, Plan & Balance Lý Thuyết",
+      "skills": [
+        "gsk-idea-teardown",
+        "gsk-world-lexicon-art-bible",
+        "gsk-systems-ledger-blueprint"
+      ]
+    },
+    {
+      "id": "02_core_framework",
+      "number": "02",
+      "title": "Core Architecture, Deterministic Sim & Playable Greybox",
+      "title_vi": "Xây Dựng Khung Game & Greybox Chơi Được",
+      "skills": [
+        "gsk-engine-scaffold",
+        "gsk-headless-sim-core",
+        "gsk-atomic-save",
+        "gsk-responsive-ui-shell",
+        "gsk-desktop-companion-win32"
+      ]
+    },
+    {
+      "id": "03_gameplay_and_balance",
+      "number": "03",
+      "title": "Gameplay Optimization, Mathematical Level Gen & System Balance",
+      "title_vi": "Tối Ưu Gameplay, Sinh Màn Toán Học & Balance Hệ Thống",
+      "skills": [
+        "gsk-solver-level-gen",
+        "gsk-bot-balance-arena",
+        "gsk-combat-economy-item-balancer",
+        "gsk-live-crucible-studio"
+      ]
+    },
+    {
+      "id": "04_assets_and_audio",
+      "number": "04",
+      "title": "Full Asset Production: 2D, Pixel 2.5D, Sprite-Stacking, 3D & Audio",
+      "title_vi": "Xây Dựng Asset Toàn Diện (2D, 2.5D, 3D & Âm Thanh)",
+      "skills": [
+        "gsk-batch-image-sheets",
+        "gsk-cutout-defringe-watermark",
+        "gsk-even-pixel-and-palette",
+        "gsk-spritesheet-ui-and-vfx",
+        "gsk-sprite-stacking-3d",
+        "gsk-ai-3d-mesh-gen",
+        "gsk-blender-retopo-normal-bake",
+        "gsk-3d-rig-and-motion",
+        "gsk-game-audio-sfx-bgm-voice"
+      ]
+    },
+    {
+      "id": "05_integration_qa_polish",
+      "number": "05",
+      "title": "Asset Binding, Multi-Dept Playtest, QA Loops & 7-Layer Polish",
+      "title_vi": "Đắp Asset, Playtest Đa Bộ Phận, QA, Fix Bug & Polish",
+      "skills": [
+        "gsk-safe-asset-binding",
+        "gsk-offscreen-visual-tap-qa",
+        "gsk-blind-playtest-and-soak",
+        "gsk-seven-layer-game-feel"
+      ]
+    },
+    {
+      "id": "06_optimization_60fps",
+      "number": "06",
+      "title": "Extreme Optimization: Smallest Binary & Locked >= 60 FPS",
+      "title_vi": "Tối Ưu Hóa Cực Hạn (Dung Lượng Nhỏ Nhất & >= 60 FPS)",
+      "skills": [
+        "gsk-frustum-culling-pruner",
+        "gsk-orphan-vram-and-audio-diet",
+        "gsk-3d-reuse-lod-and-gltf-pack",
+        "gsk-runtime-60fps-and-binary-strip"
+      ]
+    },
+    {
+      "id": "07_security_anticheat",
+      "number": "07",
+      "title": "Security, Anti-Hack, Anti-Reverse-Engineering & Asset Protection",
+      "title_vi": "Bảo Mật, Chống Hack, Chống Dịch Ngược & Bảo Vệ Asset",
+      "skills": [
+        "gsk-pck-encrypt-and-gdmaim",
+        "gsk-client-anticheat-save-hmac",
+        "gsk-server-authoritative-pentest"
+      ]
+    },
+    {
+      "id": "08_marketing_ads_social",
+      "number": "08",
+      "title": "Ad Clips, Trailers, Release Vault & Multi-Platform Social Ops",
+      "title_vi": "Clip Quảng Cáo, Trailer & Quản Lý Đăng Đa Nền Tảng",
+      "skills": [
+        "gsk-ad-trailer-director-qc",
+        "gsk-ad-vault-multiplatform-pub",
+        "gsk-community-seeding-and-mod"
+      ]
+    },
+    {
+      "id": "09_localization_a11y_legal",
+      "number": "09",
+      "title": "Localization, Accessibility & AI/Store Regional License Compliance",
+      "title_vi": "Đa Ngôn Ngữ, Accessibility & Pháp Lý Bản Quyền AI",
+      "skills": [
+        "gsk-i18n-a11y-ai-compliance"
+      ]
+    },
+    {
+      "id": "10_monetize_publish_liveops",
+      "number": "10",
+      "title": "Monetization, Cross-Platform Packaging, Store ASO & LiveOps",
+      "title_vi": "Thương Mại Hóa, Đóng Gói Đa Nền Tảng, Lên Store & LiveOps",
+      "skills": [
+        "gsk-monetize-export-liveops"
+      ]
+    }
+  ],
+  "adapters": [
+    "adapters/detect_env.py",
+    "adapters/vram_guard.py",
+    "adapters/work_suite.example.json"
+  ],
+  "scripts": [
+    "scripts/pixel_forge.py",
+    "scripts/views_align_4x4.py",
+    "scripts/dsp_ogg_synth.py",
+    "scripts/audio_lufs_master.py",
+    "scripts/orphan_and_dup_scanner.py",
+    "scripts/godot_import_vram_opt.py",
+    "scripts/build_hygiene_audit.py",
+    "scripts/i18n_lexicon_linter.py",
+    "scripts/godot_headless_harness/check_scripts.gd",
+    "scripts/godot_headless_harness/offscreen_shots.gd",
+    "scripts/godot_headless_harness/perf_probe.gd",
+    "scripts/godot_headless_harness/cull_offscreen_3d.gd",
+    "scripts/godot_headless_harness/win32_companion_helper.cs"
+  ],
+  "templates": [
+    "templates/GDD.template.md",
+    "templates/SYSTEMS.template.md",
+    "templates/ART_BIBLE.template.md",
+    "templates/BALANCE_LEDGER.template.md",
+    "templates/CONTRACT.template.md",
+    "templates/SECURITY_AUDIT.template.md"
+  ]
+}

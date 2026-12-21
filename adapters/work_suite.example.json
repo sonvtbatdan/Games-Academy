@@ -1,0 +1,67 @@
+{
+  "$schema_note": "Copy to adapters/work_suite.local.json (gitignored) or point GSK_WORK_SUITE_CONFIG to your local file to enable Tier A local studio workers.",
+  "godot_console": "<PATH_TO_GODOT_4_8_CONSOLE_EXE>",
+  "godot_gui": "<PATH_TO_GODOT_4_8_GUI_EXE>",
+  "blender": "<PATH_TO_BLENDER_5_1_EXE>",
+  "anyhub_url": "http://127.0.0.1:7700",
+  "ollama_url": "http://127.0.0.1:11434",
+  "anyimageset": {
+    "python": "<WORK_SUITE_ROOT>/01_workers/AnyImageSet/.venv/Scripts/python.exe",
+    "entry": "<WORK_SUITE_ROOT>/01_workers/AnyImageSet/main.py",
+    "default_output_dir": "<DATA_DRIVE>/ImageSet/output"
+  },
+  "anypng": {
+    "python": "<WORK_SUITE_ROOT>/01_workers/AnyPNG/.venv/Scripts/python.exe",
+    "entry": "<WORK_SUITE_ROOT>/01_workers/AnyPNG/anypng.py"
+  },
+  "gemini_watermark": {
+    "exe": "<WORK_SUITE_ROOT>/01_workers/GeminiWatermark/out/build/windows-x64-Release/GeminiWatermarkTool.exe"
+  },
+  "anyrig": {
+    "python": "<WORK_SUITE_ROOT>/01_workers/AnyRig/.venv/Scripts/python.exe",
+    "entry": "<WORK_SUITE_ROOT>/01_workers/AnyRig/anyrig.py"
+  },
+  "anysfx": {
+    "url": "http://127.0.0.1:8890",
+    "dir": "<WORK_SUITE_ROOT>/01_workers/AnySFX"
+  },
+  "anysong": {
+    "url": "http://127.0.0.1:8877",
+    "dir": "<WORK_SUITE_ROOT>/01_workers/AnySong"
+  },
+  "soniss_dir": "<AUDIO_DRIVE>/Soniss SFX",
+  "readanybook": {
+    "python": "<WORK_SUITE_ROOT>/01_workers/ReadAnyBook/app_env/Scripts/python.exe",
+    "entry": "<WORK_SUITE_ROOT>/01_workers/ReadAnyBook/headless_pipeline.py",
+    "url": "http://127.0.0.1:8765"
+  },
+  "anyvector": {
+    "exe": "<WORK_SUITE_ROOT>/01_workers/AnyVector/bin/vtracer-cli.exe",
+    "dir": "<WORK_SUITE_ROOT>/01_workers/AnyVector"
+  },
+  "idea2post": {
+    "python": "<WORK_SUITE_ROOT>/01_workers/Idea2Post/.venv/Scripts/python.exe",
+    "entry": "<WORK_SUITE_ROOT>/01_workers/Idea2Post/headless_script.py"
+  },
+  "museset": {
+    "python": "<WORK_SUITE_ROOT>/01_workers/MuseSet/.venv/Scripts/python.exe",
+    "entry": "<WORK_SUITE_ROOT>/01_workers/MuseSet/main.py"
+  },
+  "hunyuan3d_dir": "<MODELS_DRIVE>/Hunyuan3D-2.1",
+  "trellis_cli": "<MODELS_DRIVE>/trellis.cpp/_local/runtime/trellis-cli.exe",
+  "sprite_stacking_dir": "<WORK_SUITE_ROOT>/02_studio/sprite-stacking/skills/sprite-stacking",
+  "pixelfx_dir": "<WORK_SUITE_ROOT>/02_studio/AnyVideoPixel/vendor/pixelfx",
+  "adsvid": {
+    "python": "<WORK_SUITE_ROOT>/02_studio/AdsVid/.venv/Scripts/python.exe",
+    "module": "adsvid",
+    "cwd": "<WORK_SUITE_ROOT>/02_studio/AdsVid"
+  },
+  "adsvault": {
+    "python": "<WORK_SUITE_ROOT>/02_studio/AdsVault/.venv/Scripts/python.exe",
+    "module": "adsvault",
+    "cwd": "<WORK_SUITE_ROOT>/02_studio/AdsVault"
+  },
+  "groupposter_dir": "<WORK_SUITE_ROOT>/05_automation/GroupPoster",
+  "anypage_dir": "<WORK_SUITE_ROOT>/05_automation/AnyPage",
+  "recycle_script": "<OPTIONAL_SAFE_RECYCLE_SCRIPT>"
+}

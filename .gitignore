@@ -1,0 +1,27 @@
+# Local machine-specific Work Suite paths & secrets (NEVER commit)
+adapters/work_suite.local.json
+_local/
+*.local.*
+.env
+.env.*
+
+# Personal local machine audit reports (excluded from public open-source push)
+00_TONG_QUAN_VA_BAN_DO_BACH_KHOA.md
+01_KIEM_KE_APP_VA_SKILL_HIEN_CO.md
+02_PHAN_TICH_KHOANG_TRONG_APP_CHUA_CO_SKILL.md
+03_THIET_KE_BO_BACH_KHOA_SKILL_11_CHUONG.md
+04_LO_TRINH_XAY_DUNG_VA_CHUAN_DONG_GOI_SKILL.md
+
+# Python / Test / Build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+tmp/
+*.log
+.DS_Store
+Thumbs.db
