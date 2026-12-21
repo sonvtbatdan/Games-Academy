@@ -58,14 +58,15 @@ godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
   --settle-frames=6
 ```
 
-### 2. Verify Real Screen-Coordinate Input & Hitbox Integrity
-1. **Never fake button clicks with `button.emit_signal("pressed")` alone.** Signals bypass `mouse_filter`, Z-order occlusion, zero-size `Control` containers, and offscreen anchoring bugs.
-2. `offscreen_shots.gd` audits every visible `Control` before tapping:
+### 2. Verify Real Screen-Coordinate Input, Pointer-Eating Containers & Pure-Pointer Gameplay E2E
+1. **Never fake UI or gameplay flows by calling `button.emit_signal("pressed")`, `main.start_level()`, or `Sim.slide()` alone.** Direct method calls bypass `mouse_filter`, Z-order occlusion, `_unhandled_input` pointer consumption, zero-size `Control` containers, and touch/click gesture bugs.
+2. `offscreen_shots.gd` audits every visible `Control` before and after tapping:
    - Flags `zero_size_controls` (`width <= 0.5` or `height <= 0.5`) — a classic failure caused by setting anchors without `set_anchors_and_offsets_preset()`.
+   - Flags **`pointer_eating_containers`** — visible `MarginContainer`, `VBoxContainer`, `HBoxContainer`, `GridContainer`, `CenterContainer`, etc. still sitting at `MOUSE_FILTER_STOP` (which silently kills all mouse/touch playfield clicks while keyboard arrows still work!).
    - Flags `tiny_buttons` (`BaseButton` smaller than `--min-hitbox=24`, or `44px` on mobile targets).
    - Flags `out_of_bounds_controls` whose global `Rect2` does not intersect the active viewport rect.
-3. For each target button in `--taps`, the harness computes `ctrl.get_global_rect().get_center()`, synthesizes real `InputEventMouseButton` down + up events at that exact screen coordinate via `Input.parse_input_event()`, waits `--settle-frames`, and captures a post-tap screenshot.
-4. Confirm state actually transitioned after each tap (e.g., Title screen dismissed, Pause overlay visible, Retry reset score). If a tap landed inside the rect yet produced no state change, inspect overlaying transparent `Control` nodes with `MOUSE_FILTER_STOP` blocking pointer hits.
+3. For every target in `--taps`, `--clicks=x,y`, and `--swipes=x1,y1>x2,y2`, the harness injects real `InputEventMouseButton` / `InputEventMouseMotion` events through **`root.push_input(event)`** (Godot 4's true `Viewport` GUI routing path), compares a SHA-256 viewport frame signature BEFORE and AFTER the gesture, and **fails `"ok": false` (`input_had_no_visual_effect`)** if the click or swipe did not visibly change the rendered frame!
+4. **Mandatory Pure-Pointer Gameplay E2E Test (`tests/test_e2e_input.gd`):** In addition to screenshot capture, ship a dedicated offscreen Godot test that boots the real main scene and plays **from Title Screen through winning at least 1 complete level** using **100% synthesized `root.push_input()` mouse/touch clicks and drags** (testing both single-click/tap-to-move AND swipe/drag, with zero direct gameplay method calls!).
 
 | Viewport Preset | Resolution | Aspect | Minimum Tap Target | Key Failure Modes Caught |
 |---|---|---|---|---|
@@ -138,3 +139,4 @@ python -c "import json, pathlib, sys; r=json.loads(pathlib.Path('qa/shots/offscr
 | 2025-12 | Code-built `Control` container omitted `set_anchors_and_offsets_preset`, collapsing to `0x0` on mobile `9:16`. | Audit every visible `Control` rect across both `1280x720` and `390x844` viewports. | `offscreen_shots.gd` fails `"ok"` whenever `zero_size_controls` is non-empty. |
 | 2026-01 | Running `--headless` produced blank `0x0` images during screenshot QA. | Capture real rendered frames off-monitor with `--position 6000,0 --no-focus --audio-driver Dummy`. | Harness flags `"empty_image_headless_renderer"` and JSON verification asserts PNG size `> 0`. |
 | 2026-02 | Automated QA clicks reset the developer's campaign save progress. | Set `persist = false` on all Save autoloads before loading the target scene. | `_disable_persistence()` executes on startup in `offscreen_shots.gd`. |
+| 2026-04 | QA screenshot script called `main.start_level()` directly and unit tests called `Sim.slide()`, hiding a P0 bug where `MOUSE_FILTER_STOP` on `MarginContainer`/`VBoxContainer` blocked 100% of mouse/touch moves while arrow keys worked. | Audit `pointer_eating_containers == []`, assert SHA-256 visual frame change after every `root.push_input()` tap/click/swipe, and require a pure-pointer E2E level clear test (`tests/test_e2e_input.gd`). | Upgraded `offscreen_shots.gd` + `ui_and_actor_asset_audit.py` + `tests/test_e2e_input.gd`. |

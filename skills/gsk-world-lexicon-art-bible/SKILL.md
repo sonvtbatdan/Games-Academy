@@ -61,6 +61,16 @@ Choose ONE primary visual architecture in `docs/ART_BIBLE.md` and prohibit mixin
   - Lock texture tier budgets: foreground heroes/surfaces `1024px`, distant backgrounds & ORM/Normal maps `512px`, VRAM compressed (`BPTC/S3TC` PC, `ETC2/ASTC` Mobile/Web).
   - Restrict shading to `GL Compatibility`-safe PBR + baked Normal Maps (avoid heavy screen-space GI/volumetrics).
 
+### 1B. Lock the Mandatory Character Animation & UI Skinning Fidelity Contract
+
+Never allow production milestones (Chapter 04–05) to ship static single-frame hero stickers or greybox `StyleBoxFlat`-only UI chrome. Lock BOTH contracts explicitly in `docs/ART_BIBLE.md`:
+
+- **Anti-Static-Actor Contract (Choose One Production Track):**
+  - **3D Rigged Character Track (`3d_rigged_glb` — preferred whenever Blender/3D is available, including hybrid 2D/2.5D mobile games via a transparent `SubViewport` hero rig):** Real 3D character mesh under `assets/models/<hero>.glb` with `Skeleton3D` armature (`>= 1` skin) and **`>= 5` baked skeletal clips** (`idle`, `run`/`dash`, `special`/`jump`, `hit`/`bonk`, `victory`).
+  - **2D Multi-Frame Sprite-Sheet Track (`2d_spritesheet_atlas`):** Uniform-cell packed atlas under `assets/atlases/<hero>.png` + `.json` with **`>= 24` distinct drawn pose frames across `>= 4` clips** (`idle >= 6f`, `move >= 6f`, `action/hit >= 6f`, `victory >= 6f`). Squashing a single static PNG with `scale` does NOT satisfy this contract.
+- **Production 9-Slice UI & Icon Contract:**
+  - Declare the complete runtime UI skinning manifest under `assets/ui/` (4-state 9-slice button textures `normal`/`hover`/`pressed`/`disabled`, 9-slice card/HUD/modal/frame panels, pill badges) plus crisp illustrated icons under `assets/ui/icons/` (`>= 4` PNG/SVG icons). Code-drawn `StyleBoxFlat` is strictly temporary greybox / missing-texture fallback only.
+
 ### 2. Author the Master Color Palette (`data/palette.json`)
 
 Define a disciplined palette (32–51 swatches for pixel/2D, or 4–6 semantic color ramps for 3D) separated by perceptual luminance so interactive actors always separate cleanly from backgrounds:

@@ -65,6 +65,12 @@ python adapters/detect_env.py --capability godot --json
 }
 ```
 
+### 1B. Mandatory Greybox-to-Production UI Skin & Animated Actor Upgrade Gate
+Never leave Chapter 02 greybox primitives in the Chapter 05 production build:
+1. **UI 9-Slice Texture Binding (`StyleBoxTexture`):** Every primary UI factory (`make_button`, `make_panel`, `make_hud`, `make_modal`, `make_pill`) MUST bind real 9-slice textures (`StyleBoxTexture` with explicit `texture_margin_left/right/top/bottom`) from `assets/ui/` across `normal`, `hover`, `pressed`, and `disabled` states, and attach crisp icons from `assets/ui/icons/` to action/navigation buttons and HUD badges (replacing raw Unicode text symbols like `★` or `←`). Keep `StyleBoxFlat` **strictly** inside the `if tex == null:` fallback branch!
+2. **Animated Character Binding:** Bind playable characters and major actors to either a real rigged 3D `.glb` (`Skeleton3D` + `AnimationPlayer` with `>= 4` clips, directly in 3D or inside a transparent `SubViewport`) OR a multi-frame sprite-sheet atlas (`>= 4` clips, `>= 16` drawn frames). Never ship a single static PNG merely scaled/squashed in code.
+3. **Run the Automated Asset & Pointer Auditor:** Run `python scripts/ui_and_actor_asset_audit.py --root . --json` and require `"ok": true` (`0` errors) before advancing to QA.
+
 ### 2. Preserve Code-Drawn Procedural Fallbacks
 1. When an asset entry is missing, fails to load, or is omitted during rapid prototyping, the loader must log a single non-fatal warning in debug builds and return a deterministic procedural placeholder (`ImageTexture` checkerboard/silhouette or `_draw()` vector primitive).
 2. Keep fallback geometry aligned to the exact logical bounds (`size_px` or hitbox `Rect2`) so gameplay physics, UI hitboxes, and automated tests never crash or shift coordinates if a single art file is swapped out.
@@ -125,12 +131,16 @@ Run all checks after wiring assets or modifying `data/*.json`:
 # 1. Confirm zero forbidden references to art/originals/ or workplace/ and zero resize calls on originals
 python -c "import pathlib, re, sys; root=pathlib.Path('.'); bad=[]; [bad.append(str(p)) for p in root.rglob('*') if p.suffix in {'.gd','.tscn','.tres','.json','.js','.ts'} and '.git' not in p.parts and re.search(r'(workplace/|art/originals/)', p.read_text(encoding='utf-8', errors='ignore'))]; print('FORBIDDEN_REFS:', bad); sys.exit(1 if bad else 0)"
 
-# 2. Validate manifest paths, JSON foreign keys, and GDScript compile cleanliness (Godot Tier A/B)
+# 2. Enforce UI 9-slice skinning, animated 3D/2D hero assets, and zero pointer traps
+python scripts/ui_and_actor_asset_audit.py --root . --json
+
+# 3. Validate manifest paths, JSON foreign keys, and GDScript compile cleanliness (Godot Tier A/B)
 godot --headless --path . --script tests/check_data_contracts.gd
 ```
 
 **PASS Criteria:**
 - `FORBIDDEN_REFS: []` (zero references to `workplace/` or `art/originals/` in runtime code/scenes/manifests).
+- `ui_and_actor_asset_audit.py` returns `"ok": true` (`StyleBoxTexture` bound, `>= 4` UI textures, `>= 4` icons, rigged 3D `.glb` or multi-frame atlas verified, `0` `_unhandled_input` pointer traps).
 - 100% of manifest entries resolve to real files with size `> 0` bytes.
 - 100% of JSON ID cross-references and effect keys validate with `0` unresolved keys.
 - Procedural fallback unit test passes when a synthetic missing key is requested.

@@ -81,8 +81,9 @@ python adapters/detect_env.py --capability image_gen --json
 - **9-Slice Panels (`NinePatchRect` / `StyleBoxTexture`):**
   - Author ornate corners and border trim inside fixed pixel margins (`patch_margin_left/right/top/bottom`), and keep the **center interior region completely flat or cleanly tileable**.
   - Never place diagonal gradients, centered emblems, or curved ornaments inside the stretched center cell — they warp immediately on wide banners or tall tooltips.
-- **4-State Interactive Buttons:**
-  - Deliver explicit `normal`, `hover`, `pressed`, and `disabled` states with consistent baseline padding, `>= 4.5:1` label contrast, clear keyboard `focus-visible` rim, and `1px-2px` downward content shift on `pressed`.
+- **4-State Interactive Buttons (Dedicated Color Variants vs Tint):**
+  - Deliver explicit `normal`, `hover`, `pressed`, and `disabled` 9-slice textures under `assets/ui/` with consistent baseline padding, `>= 4.5:1` label contrast, clear keyboard `focus-visible` rim, and `2px-4px` downward content shift on `pressed`.
+  - **Glossy Specular Tip:** Do not rely purely on tinting a monochrome white button with `modulate_color` if the art style features crisp pure-white candy/glass highlights — tinting darkens specular highlights too. Bake dedicated color-variant 4-state 9-slice button sets (e.g., `btn_primary_{normal,hover,pressed}.png`, `btn_secondary_*`, `btn_disabled.png`) so top highlights stay bright white while body gradients and bottom 3D lips stay saturated.
 - **Raster-to-SVG Crisp UI Icons (`vtracer`):**
   - Vectorize clean flat/cel-shaded UI icons from `work/cutout/` via `vtracer` (`--mode spline --filter_speckle 4 --color_precision 6`), strip unnecessary `<rect>` backgrounds, and enforce a unified `viewBox="0 0 64 64"` stroke weight so icons stay razor sharp from `16px` HUD badges to `4K` menus.
 
@@ -124,13 +125,14 @@ python adapters/detect_env.py --capability image_gen --json
 
 ## Verification Gate
 
-Validate atlas consistency, SVG integrity, and shader vignette safety:
+Validate non-empty UI 9-slice textures, crisp icons, and multi-frame atlas consistency (never allow vacuous `0`-file passes!):
 
 ```bash
-python -c "import json, pathlib; atlases = list(pathlib.Path('assets/atlases').glob('*.json')); [(_ for _ in ()).throw(AssertionError(f'Missing pivot in {a}')) for a in atlases if 'pivot' not in json.loads(a.read_text(encoding='utf-8'))]; svgs = list(pathlib.Path('assets/ui/icons').glob('*.svg')); [(_ for _ in ()).throw(AssertionError(f'Missing viewBox in {s}')) for s in svgs if 'viewbox' not in s.read_text(encoding='utf-8').lower()]; print(json.dumps({'gate': 'PASS', 'atlases': len(atlases), 'svgs': len(svgs)}))"
+python -c "import json, pathlib; ui_tex = [p for p in pathlib.Path('assets/ui').rglob('*') if p.is_file() and p.suffix.lower() in {'.png','.webp'} and 'icons' not in p.parts]; icons = [p for p in pathlib.Path('assets/ui/icons').glob('*') if p.is_file() and p.suffix.lower() in {'.png','.svg'}]; assert len(ui_tex) >= 4, f'Need >=4 9-slice UI textures, got {len(ui_tex)}'; assert len(icons) >= 4, f'Need >=4 UI icons, got {len(icons)}'; atlases = list(pathlib.Path('assets/atlases').glob('*.json')); [(_ for _ in ()).throw(AssertionError(f'Missing pivot in {a}')) for a in atlases if 'pivot' not in json.loads(a.read_text(encoding='utf-8'))]; svgs = [p for p in icons if p.suffix.lower() == '.svg']; [(_ for _ in ()).throw(AssertionError(f'Missing viewBox in {s}')) for s in svgs if 'viewbox' not in s.read_text(encoding='utf-8').lower()]; print(json.dumps({'gate': 'PASS', 'ui_textures': len(ui_tex), 'icons': len(icons), 'atlases': len(atlases), 'svgs': len(svgs)}))"
 ```
 
-- [ ] Every atlas `.json` declares `cell_size`, `pivot`, `fps`, and `loop`, and `atlas.width % cell_w == 0`.
+- [ ] At least 4 production 9-slice UI button/panel textures exist under `assets/ui/` and at least 4 crisp UI icons exist under `assets/ui/icons/`.
+- [ ] Every atlas `.json` declares `cell_size`, `pivot`, `fps`, and `loop`, `atlas.width % cell_w == 0`, and 2D hero atlases contain `>= 16` distinct pose frames across `>= 4` animation clips.
 - [ ] Looping animations show zero foot sliding or vertical bobbing across wrap-around (`last -> first` frame).
 - [ ] Every 9-slice panel renders cleanly at `1:1`, `3:1` (banner), and `1:3` (sidebar) with zero corner distortion.
 - [ ] Every `.svg` icon includes a valid `viewBox`, uniform stroke/style, and zero stray background rectangle.

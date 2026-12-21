@@ -152,6 +152,7 @@
     "scripts/godot_import_vram_opt.py",
     "scripts/build_hygiene_audit.py",
     "scripts/i18n_lexicon_linter.py",
+    "scripts/ui_and_actor_asset_audit.py",
     "scripts/godot_headless_harness/check_scripts.gd",
     "scripts/godot_headless_harness/offscreen_shots.gd",
     "scripts/godot_headless_harness/perf_probe.gd",

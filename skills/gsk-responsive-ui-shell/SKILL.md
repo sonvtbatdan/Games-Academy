@@ -38,7 +38,10 @@ In Godot 4, calling `ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)` updates 
 
 Always enforce these three layout laws:
 1. **MANDATORY:** Call `ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)` (never bare `set_anchors_preset`) whenever sizing any fullscreen overlay, container, or safe-area wrapper.
-2. **Mouse Filter Discipline:** Set `mouse_filter = Control.MOUSE_FILTER_IGNORE` on every purely visual wrapper, HUD label, and non-interactive overlay; set `MOUSE_FILTER_STOP` only on clickable buttons and active modal blockers.
+2. **Mouse Filter Discipline (Eliminate the Godot 4 `_unhandled_input` Pointer-Eater Trap):**
+   - In Godot 4, `MarginContainer`, `VBoxContainer`, `HBoxContainer`, `GridContainer`, `CenterContainer`, `PanelContainer`, and plain `Control` nodes default to `MOUSE_FILTER_STOP`. Because GUI hit-testing runs **before** `_unhandled_input()`, any full-screen layout container left at `MOUSE_FILTER_STOP` silently swallows **100% of mouse clicks, mouse drags, and touch swipes** while letting `InputEventKey` (arrow keys) pass through — creating the classic fatal bug where *"keyboard arrows work, clicks/taps do nothing"*.
+   - **MANDATORY:** Set `mouse_filter = Control.MOUSE_FILTER_IGNORE` on **every** non-interactive layout container (`MarginContainer`, `VBoxContainer`, `HBoxContainer`, `CenterContainer`, `GridContainer`, HUD `PanelContainer`, `Label`, decorative `TextureRect`). In Godot 4, `MOUSE_FILTER_IGNORE` on a parent container never blocks clickable child `Button`s!
+   - **MANDATORY:** Handle interactive playfield clicks/taps/swipes inside `PlayfieldControl._gui_input(event)` (with `PlayfieldControl.mouse_filter = Control.MOUSE_FILTER_STOP`), **NEVER** inside `Control._unhandled_input(event)` for pointer events.
 3. **Zero Overlap & Clipping:** Use `MarginContainer`, `VBoxContainer`, `HBoxContainer`, and `GridContainer` with `size_flags_horizontal` / `size_flags_vertical` rather than hardcoded pixel coordinates.
 
 Canonical Godot 4 code-first safe-area shell pattern:
@@ -108,7 +111,9 @@ Never scatter `Input.is_key_pressed(KEY_SPACE)` or `event is InputEventScreenTou
 ```
 
 - Define semantic actions (`act_primary`, `act_secondary`, `act_undo`, `act_hint`, `ui_pause`, `ui_confirm`, `ui_cancel`) in `project.godot` `[input]`.
-- Ensure 100% of core gameplay is playable one-handed on portrait mobile (tap/swipe) AND keyboard-only or mouse-only on desktop.
+- **Prevent `emulate_touch_from_mouse` Double-Firing:** In Godot 4, set `pointing/emulate_mouse_from_touch=true` and `pointing/emulate_touch_from_mouse=false` in `project.godot` so mouse clicks on desktop and touch taps on Android/iOS/Web flow cleanly through one unified `InputEventMouseButton` + `InputEventMouseMotion` pipeline inside `_gui_input(event)` with zero duplicate event cancellation.
+- **Dual Click/Tap-to-Move + Swipe Affordance Rule (Grid / Maze / Puzzle / Tactics Games):** NEVER implement swipe-only controls without click/tap-to-move. Support **both**: (1) **Swipe/Drag** (`>= 22–28px` commits direction immediately mid-drag), AND (2) **Single Click / Single Tap** on a tile or directional quadrant relative to the player character (plus subtle desktop hover direction indicator), alongside keyboard Arrows/WASD.
+- Ensure 100% of core gameplay is playable one-handed on portrait mobile (tap/swipe) AND mouse-only or keyboard-only on desktop.
 - Disable spellcheck (`spellcheck="false"` / `virtual_keyboard_enabled` tuned) on any non-prose input boxes.
 
 ### 5. Build the First-2-Minutes Playable Greybox Checkpoint
@@ -145,7 +150,8 @@ Mandatory pass criteria:
 | Pitfall / Failure Mode | Root Cause | Concrete Guardrail |
 |---|---|---|
 | Mobile taps or mouse clicks fail silently on buttons inside a dynamic overlay | Code called `set_anchors_preset(PRESET_FULL_RECT)` leaving `size == Vector2(0, 0)` or wrong offsets. | Always call `set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)` and assert `btn.size.x > 0` in tests. |
-| Invisible full-screen HUD layer eats clicks meant for the game board | Wrapper `Control` defaulted to `MOUSE_FILTER_STOP`. | Explicitly set `mouse_filter = Control.MOUSE_FILTER_IGNORE` on every non-interactive layout container. |
+| Invisible full-screen HUD layer eats clicks meant for the game board | Wrapper `Control`/`MarginContainer`/`VBoxContainer` defaulted to `MOUSE_FILTER_STOP`, swallowing mouse/touch before `_unhandled_input()`. | Set `mouse_filter = Control.MOUSE_FILTER_IGNORE` on all layout containers, handle playfield pointer input in `_gui_input()`, and verify `pointer_eating_containers == []` in `offscreen_shots.gd`. |
+| Mobile/desktop puzzle controls fail on single click because code only triggers on `>= 36px` drag | Swipe-only gesture recognizer ignored stationary clicks/taps and `emulate_touch_from_mouse=true` double-fired events. | Support BOTH single-click/tap-to-move (relative to actor) and drag/swipe inside `_gui_input()`, and keep `emulate_touch_from_mouse=false` + `emulate_mouse_from_touch=true`. |
 | Portrait HUD buttons collide with phone notches or Android gesture bar | Layout anchored directly to `0,0` / viewport bottom without safe-area padding. | Wrap root HUD in a `SafeAreaFrame` driven by `DisplayServer.get_display_safe_area()`. |
 | Desktop keyboard shortcut fires while typing in a modal or during pause | Views polled `Input.is_key_pressed()` directly without checking UI state. | Route all gameplay inputs exclusively through `InputRouter` gated on active game state. |
 | Team wastes days generating art before discovering the core loop isn't fun | Skipped Greybox milestone and jumped straight into Chapter 04 asset generation. | Enforce the First-2-Minutes Playable Greybox gate before unlocking Chapter 03/04. |

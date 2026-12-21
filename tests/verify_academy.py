@@ -124,6 +124,7 @@ def main() -> int:
         REPO_ROOT / "scripts" / "godot_import_vram_opt.py",
         REPO_ROOT / "scripts" / "build_hygiene_audit.py",
         REPO_ROOT / "scripts" / "i18n_lexicon_linter.py",
+        REPO_ROOT / "scripts" / "ui_and_actor_asset_audit.py",
     ]
     script_results = {}
     for sp in py_scripts:

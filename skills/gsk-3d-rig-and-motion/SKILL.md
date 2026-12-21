@@ -75,10 +75,16 @@ python adapters/detect_env.py --capability blender --json
    - **Multi-Frame Animation Pose Strip (`*_anim_preview.png`):** Sample frames at `0%`, `25%`, `50%`, `75%`, and `100%` of each exported clip from an angled 3/4 camera and stitch into a horizontal pose strip.
    - **Physically inspect BOTH PNGs** before marking the rig complete—never rely solely on zero-error script exit codes.
 
-6. **Bake NLA Actions & Export glTF 2.0:**
+6. **Bake NLA Actions & Export glTF 2.0 (Blender 5.x Safe):**
    - Bake all constraints (`IK`, `Copy Rotation`, `wiggle_2`) with `visual_keying=True, clear_constraints=True, bake_types={'POSE'}`.
-   - Push every finalized animation clip onto a named NLA track (`idle`, `walk`, `run`, `attack_01`, etc.) with exact loop frame matching (`frame_end` pose matches `frame_start` for seamless loops; strip duplicate loop frame if required by target engine).
-   - Export `.glb` (`export_animations=True`, `export_nla_strips=True`, `export_skins=True`, `export_yup=True`).
+   - **Blender 5.x Slotted-Action Rule:** When scripting animations procedurally in Blender 5.0+, create one `Action` per clip (`arm.animation_data.action = bpy.data.actions.new(name=clip)`), insert bone keyframes via `pose_bone.keyframe_insert(...)`, immediately push the action to a named NLA track (`track = arm.animation_data.nla_tracks.new(); track.name = clip; track.strips.new(clip, 1, action)`), and clear `arm.animation_data.action = None` before starting the next clip. Avoid Blender 4.1-removed `mesh.use_auto_smooth` and verify `Principled BSDF` socket names safely.
+   - Export `.glb` (`export_animations=True`, `export_nla_strips=True`, `export_skins=True`, `export_yup=True`), then verify the exported `.glb` binary JSON chunk contains `skins >= 1` and all expected animation clip names (`python scripts/ui_and_actor_asset_audit.py --root . --json`).
+
+7. **Hybrid 2D/3D Mobile Hero Integration Pattern (`GL Compatibility` Safe):**
+   - Even in 2D/2.5D top-down mobile puzzle or tactics games, you can render a real-time rigged 3D hero (`Skeleton3D` + `AnimationPlayer` `.glb`) at `100+ FPS` using a single transparent `SubViewport` (`size = Vector2i(256, 256)`, `transparent_bg = true`, `own_world_3d = true`, `UPDATE_ALWAYS`):
+     - Set `Environment.background_mode = Environment.BG_CLEAR_COLOR` (never `BG_SKY`, which draws an opaque sky box over `transparent_bg`!) with warm ambient light (`AMBIENT_SOURCE_COLOR`) + key/rim `DirectionalLight3D`.
+     - Rotate the 3D hero smoothly in Y-yaw to match movement direction (`0°`, `+90°`, `180°`, `-90°`) and cross-fade `AnimationPlayer` clips (`idle`, `run_dash`, `special`, `jump`, `hit`, `victory`).
+     - Optionally also render a 32-frame 2D sprite-sheet atlas (`assets/atlases/<hero>_atlas.png` + `.json`) from the same rigged Blender scene for animated 2D HUD/title mascots!
 
 ### Archetype Configuration Matrix
 

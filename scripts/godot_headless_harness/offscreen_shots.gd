@@ -1,25 +1,43 @@
 extends SceneTree
-## Games Academy Offscreen Visual & Real-Coordinate Tap QA Harness (Godot 4.x).
+## Games Academy Offscreen Visual & Real-Coordinate Pointer/Swipe QA Harness (Godot 4.x).
 ##
 ## Runs a project offscreen without stealing focus or writing user save files,
-## captures desktop (16:9) & mobile (9:16) screenshots, verifies Control hitboxes,
-## injects real mouse/touch input at Control centers, and emits a JSON report.
+## captures desktop (16:9) & mobile (9:16) screenshots, audits Control hitboxes
+## AND pointer-eating MOUSE_FILTER_STOP layout containers, injects real
+## Viewport.push_input() clicks/taps/swipes, asserts visual state transition,
+## and emits a structured JSON report.
 ##
 ## Example invocation:
 ##   godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
 ##     --script scripts/godot_headless_harness/offscreen_shots.gd -- \
 ##     --scene=res://scenes/main.tscn --out=qa/shots \
-##     --viewports=desktop_16x9:1280x720,mobile_9x16:390x844 \
-##     --taps=StartButton,SettingsButton --settle-frames=6
+##     --viewports=mobile_9x16:540x960 \
+##     --taps=PlayButton --clicks=0.75,0.50 --swipes=0.50,0.50>0.25,0.50 \
+##     --settle-frames=8
 
 var _cfg := {
 	"scene": "",
 	"out_dir": "qa/shots",
 	"viewports": "desktop_16x9:1280x720,mobile_9x16:390x844",
 	"taps": "",
-	"settle_frames": 6,
+	"clicks": "",
+	"swipes": "",
+	"settle_frames": 8,
 	"min_hitbox_px": 24.0,
+	"strict_mouse_filter": true,
+	"require_visual_change": true,
 }
+
+const CONTAINER_CLASSES := [
+	"MarginContainer",
+	"BoxContainer",
+	"VBoxContainer",
+	"HBoxContainer",
+	"GridContainer",
+	"CenterContainer",
+	"FlowContainer",
+	"AspectRatioContainer",
+]
 
 
 func _initialize() -> void:
@@ -37,14 +55,21 @@ func _parse_args() -> void:
 			_cfg["viewports"] = arg.substr(12)
 		elif arg.begins_with("--taps="):
 			_cfg["taps"] = arg.substr(7)
+		elif arg.begins_with("--clicks="):
+			_cfg["clicks"] = arg.substr(9)
+		elif arg.begins_with("--swipes="):
+			_cfg["swipes"] = arg.substr(9)
 		elif arg.begins_with("--settle-frames="):
 			_cfg["settle_frames"] = maxi(2, int(arg.substr(16)))
 		elif arg.begins_with("--min-hitbox="):
 			_cfg["min_hitbox_px"] = maxf(4.0, float(arg.substr(13)))
+		elif arg.begins_with("--strict-mouse-filter="):
+			_cfg["strict_mouse_filter"] = arg.substr(22) != "0"
+		elif arg.begins_with("--require-visual-change="):
+			_cfg["require_visual_change"] = arg.substr(24) != "0"
 
 
 func _disable_persistence() -> void:
-	# Enforce persist = false on common Save/State autoloads so QA runs never touch user saves.
 	for node in root.get_children():
 		if "persist" in node:
 			node.set("persist", false)
@@ -93,6 +118,7 @@ func _audit_layout(scene_root: Node, vp_size: Vector2i) -> Dictionary:
 	var zero_size_controls: Array = []
 	var out_of_bounds_controls: Array = []
 	var tiny_buttons: Array = []
+	var pointer_eating_containers: Array = []
 	var vp_rect := Rect2(Vector2.ZERO, Vector2(vp_size))
 	var min_hit := float(_cfg["min_hitbox_px"])
 
@@ -106,12 +132,19 @@ func _audit_layout(scene_root: Node, vp_size: Vector2i) -> Dictionary:
 			tiny_buttons.append({"path": str(ctrl.get_path()), "size": [r.size.x, r.size.y]})
 		if not vp_rect.intersects(r):
 			out_of_bounds_controls.append({"path": str(ctrl.get_path()), "rect": [r.position.x, r.position.y, r.size.x, r.size.y]})
+		if ctrl.get_class() in CONTAINER_CLASSES and ctrl.mouse_filter == Control.MOUSE_FILTER_STOP:
+			pointer_eating_containers.append({
+				"path": str(ctrl.get_path()),
+				"class": ctrl.get_class(),
+				"size": [r.size.x, r.size.y],
+			})
 
 	return {
 		"visible_controls": controls.size(),
 		"zero_size_controls": zero_size_controls,
 		"tiny_buttons": tiny_buttons,
 		"out_of_bounds_controls": out_of_bounds_controls,
+		"pointer_eating_containers": pointer_eating_containers,
 	}
 
 
@@ -125,13 +158,37 @@ func _find_control_by_name(node: Node, target_name: String) -> Control:
 	return null
 
 
+func _frame_signature() -> String:
+	var tex := root.get_texture()
+	if tex == null:
+		return ""
+	var img := tex.get_image()
+	if img == null or img.is_empty():
+		return ""
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update(img.get_data())
+	return ctx.finish().hex_encode()
+
+
+func _resolve_point(spec: String, vp_size: Vector2i) -> Vector2:
+	var xy := spec.strip_edges().split(",", false)
+	if xy.size() != 2:
+		return Vector2(-1.0, -1.0)
+	var x_val := float(xy[0])
+	var y_val := float(xy[1])
+	if x_val >= 0.0 and x_val <= 1.0 and y_val >= 0.0 and y_val <= 1.0:
+		return Vector2(x_val * float(vp_size.x), y_val * float(vp_size.y))
+	return Vector2(x_val, y_val)
+
+
 func _simulate_tap_at(pos: Vector2) -> void:
 	var down := InputEventMouseButton.new()
 	down.button_index = MOUSE_BUTTON_LEFT
 	down.pressed = true
 	down.position = pos
 	down.global_position = pos
-	Input.parse_input_event(down)
+	root.push_input(down)
 	await process_frame
 
 	var up := InputEventMouseButton.new()
@@ -139,7 +196,38 @@ func _simulate_tap_at(pos: Vector2) -> void:
 	up.pressed = false
 	up.position = pos
 	up.global_position = pos
-	Input.parse_input_event(up)
+	root.push_input(up)
+	await _settle(int(_cfg["settle_frames"]))
+
+
+func _simulate_swipe(from_pos: Vector2, to_pos: Vector2) -> void:
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.position = from_pos
+	down.global_position = from_pos
+	root.push_input(down)
+	await process_frame
+
+	var steps := 5
+	var prev := from_pos
+	for i in range(1, steps + 1):
+		var p := from_pos.lerp(to_pos, float(i) / float(steps))
+		var mot := InputEventMouseMotion.new()
+		mot.button_mask = MOUSE_BUTTON_MASK_LEFT
+		mot.position = p
+		mot.global_position = p
+		mot.relative = p - prev
+		root.push_input(mot)
+		prev = p
+		await process_frame
+
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = to_pos
+	up.global_position = to_pos
+	root.push_input(up)
 	await _settle(int(_cfg["settle_frames"]))
 
 
@@ -189,6 +277,9 @@ func _run_suite() -> void:
 
 	var vp_list := _parse_viewports(String(_cfg["viewports"]))
 	var tap_names := String(_cfg["taps"]).split(",", false)
+	var click_specs := String(_cfg["clicks"]).split(";", false)
+	var swipe_specs := String(_cfg["swipes"]).split(";", false)
+	var req_change := bool(_cfg["require_visual_change"])
 
 	for vp in vp_list:
 		var label := String(vp["label"])
@@ -203,6 +294,7 @@ func _run_suite() -> void:
 		var layout := _audit_layout(inst, vp_size)
 		var base_shot := _capture_viewport(out_abs.path_join("%s_initial.png" % label))
 		var tap_results: Array = []
+		var gesture_results: Array = []
 
 		for idx in range(tap_names.size()):
 			var target_name := String(tap_names[idx]).strip_edges()
@@ -218,18 +310,76 @@ func _run_suite() -> void:
 				tap_results.append({"target": target_name, "ok": false, "reason": "zero_hitbox"})
 				report["ok"] = false
 				continue
+			var before_sig := _frame_signature()
 			var center := rect.get_center()
 			await _simulate_tap_at(center)
+			var after_sig := _frame_signature()
+			var changed := (before_sig != after_sig) or before_sig.is_empty()
+			var tap_ok := changed or not req_change
+			if not tap_ok:
+				report["ok"] = false
 			var tap_shot := _capture_viewport(out_abs.path_join("%s_tap%d_%s.png" % [label, idx + 1, target_name]))
 			tap_results.append({
 				"target": target_name,
-				"ok": true,
+				"ok": tap_ok,
+				"changed": changed,
+				"reason": "" if tap_ok else "input_had_no_visual_effect",
 				"center": [center.x, center.y],
 				"hitbox": [rect.size.x, rect.size.y],
 				"shot": tap_shot,
 			})
 
+		for c_idx in range(click_specs.size()):
+			var c_spec := String(click_specs[c_idx]).strip_edges()
+			if c_spec.is_empty():
+				continue
+			var pt := _resolve_point(c_spec, vp_size)
+			var before_c := _frame_signature()
+			await _simulate_tap_at(pt)
+			var after_c := _frame_signature()
+			var changed_c := (before_c != after_c) or before_c.is_empty()
+			var ok_c := changed_c or not req_change
+			if not ok_c:
+				report["ok"] = false
+			var shot_c := _capture_viewport(out_abs.path_join("%s_click%d.png" % [label, c_idx + 1]))
+			gesture_results.append({
+				"kind": "click",
+				"spec": c_spec,
+				"pos": [pt.x, pt.y],
+				"ok": ok_c,
+				"changed": changed_c,
+				"shot": shot_c,
+			})
+
+		for s_idx in range(swipe_specs.size()):
+			var s_spec := String(swipe_specs[s_idx]).strip_edges()
+			if s_spec.is_empty() or not s_spec.contains(">"):
+				continue
+			var pair := s_spec.split(">", false)
+			var p_from := _resolve_point(pair[0], vp_size)
+			var p_to := _resolve_point(pair[1], vp_size)
+			var before_s := _frame_signature()
+			await _simulate_swipe(p_from, p_to)
+			var after_s := _frame_signature()
+			var changed_s := (before_s != after_s) or before_s.is_empty()
+			var ok_s := changed_s or not req_change
+			if not ok_s:
+				report["ok"] = false
+			var shot_s := _capture_viewport(out_abs.path_join("%s_swipe%d.png" % [label, s_idx + 1]))
+			gesture_results.append({
+				"kind": "swipe",
+				"spec": s_spec,
+				"from": [p_from.x, p_from.y],
+				"to": [p_to.x, p_to.y],
+				"ok": ok_s,
+				"changed": changed_s,
+				"shot": shot_s,
+			})
+
+		var post_layout := _audit_layout(inst, vp_size)
 		if (layout["zero_size_controls"] as Array).size() > 0 or (layout["out_of_bounds_controls"] as Array).size() > 0:
+			report["ok"] = false
+		if bool(_cfg["strict_mouse_filter"]) and ((layout["pointer_eating_containers"] as Array).size() > 0 or (post_layout["pointer_eating_containers"] as Array).size() > 0):
 			report["ok"] = false
 
 		(report["viewports"] as Array).append({
@@ -237,7 +387,9 @@ func _run_suite() -> void:
 			"size": [vp_size.x, vp_size.y],
 			"initial_shot": base_shot,
 			"layout_audit": layout,
+			"post_layout_audit": post_layout,
 			"taps": tap_results,
+			"gestures": gesture_results,
 		})
 
 		inst.queue_free()
@@ -254,4 +406,4 @@ func _run_suite() -> void:
 
 func _emit_and_quit(report: Dictionary) -> void:
 	print(JSON.stringify(report))
-	quit(0)
+	quit(0 if bool(report.get("ok", false)) else 1)

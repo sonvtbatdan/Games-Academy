@@ -83,7 +83,7 @@ Open your AI coding assistant (Antigravity, Claude Code, Cursor, Codex, Gemini C
 ## Included Runnable Tools & Harnesses
 
 - **Adapters (`adapters/`):** `detect_env.py`, `vram_guard.py`, `work_suite.example.json`
-- **Python Utilities (`scripts/`):** `pixel_forge.py`, `views_align_4x4.py`, `dsp_ogg_synth.py`, `audio_lufs_master.py`, `orphan_and_dup_scanner.py`, `godot_import_vram_opt.py`, `build_hygiene_audit.py`, `i18n_lexicon_linter.py`
+- **Python Utilities (`scripts/`):** `pixel_forge.py`, `views_align_4x4.py`, `dsp_ogg_synth.py`, `audio_lufs_master.py`, `orphan_and_dup_scanner.py`, `godot_import_vram_opt.py`, `build_hygiene_audit.py`, `i18n_lexicon_linter.py`, `ui_and_actor_asset_audit.py`
 - **Godot 4.x & Win32 Harnesses (`scripts/godot_headless_harness/`):** `check_scripts.gd`, `offscreen_shots.gd`, `perf_probe.gd`, `cull_offscreen_3d.gd`, `win32_companion_helper.cs`
 - **Studio Templates (`templates/`):** `GDD.template.md`, `SYSTEMS.template.md`, `ART_BIBLE.template.md`, `BALANCE_LEDGER.template.md`, `CONTRACT.template.md`, `SECURITY_AUDIT.template.md`
 
