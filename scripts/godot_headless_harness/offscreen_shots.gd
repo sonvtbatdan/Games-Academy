@@ -119,7 +119,9 @@ func _audit_layout(scene_root: Node, vp_size: Vector2i) -> Dictionary:
 	var out_of_bounds_controls: Array = []
 	var tiny_buttons: Array = []
 	var pointer_eating_containers: Array = []
-	var vp_rect := Rect2(Vector2.ZERO, Vector2(vp_size))
+	var vp_rect := root.get_visible_rect()
+	if vp_rect.size.x <= 1.0 or vp_rect.size.y <= 1.0:
+		vp_rect = Rect2(Vector2.ZERO, Vector2(vp_size))
 	var min_hit := float(_cfg["min_hitbox_px"])
 
 	for c in controls:
@@ -177,8 +179,11 @@ func _resolve_point(spec: String, vp_size: Vector2i) -> Vector2:
 		return Vector2(-1.0, -1.0)
 	var x_val := float(xy[0])
 	var y_val := float(xy[1])
+	var logical_sz := root.get_visible_rect().size
+	if logical_sz.x <= 1.0 or logical_sz.y <= 1.0:
+		logical_sz = Vector2(vp_size)
 	if x_val >= 0.0 and x_val <= 1.0 and y_val >= 0.0 and y_val <= 1.0:
-		return Vector2(x_val * float(vp_size.x), y_val * float(vp_size.y))
+		return Vector2(x_val * logical_sz.x, y_val * logical_sz.y)
 	return Vector2(x_val, y_val)
 
 
