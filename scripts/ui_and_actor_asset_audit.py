@@ -19,7 +19,7 @@ Enforces three hard production gates before Chapter 05 sign-off:
        when parent MarginContainer/VBoxContainer nodes keep MOUSE_FILTER_STOP).
 
 Usage:
-  python scripts/ui_and_actor_asset_audit.py --root <game_dir> [--json]
+  python scripts/ui_and_actor_asset_audit.py --root <game_dir> [--allow-abstract | --no-actor] [--json]
   python scripts/ui_and_actor_asset_audit.py --self-test
 """
 from __future__ import annotations
@@ -104,9 +104,34 @@ def _extract_gd_func_body(text: str, func_name: str) -> str:
     return text[start:end]
 
 
-def audit_project(root: Path) -> dict[str, Any]:
+def _detect_abstract_mode(root: Path, cli_allow_abstract: bool) -> tuple[bool, str]:
+    if cli_allow_abstract:
+        return True, "cli_flag"
+    for rel in ("docs/requirements.json", "docs/project_charter.json"):
+        cfg_path = root / rel
+        if not cfg_path.is_file():
+            continue
+        try:
+            data = json.loads(cfg_path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        actor_mode = str(data.get("actor_mode", "")).strip().lower()
+        if (
+            actor_mode in {"abstract", "none", "no_actor"}
+            or bool(data.get("no_actor", False))
+            or bool(data.get("allow_abstract", False))
+            or bool(data.get("allow_abstract_assets", False))
+        ):
+            return True, rel
+    return False, ""
+
+
+def audit_project(root: Path, allow_abstract: bool = False) -> dict[str, Any]:
     errors: list[dict[str, str]] = []
     warnings: list[dict[str, str]] = []
+    is_abstract, abstract_reason = _detect_abstract_mode(root, allow_abstract)
 
     scripts_dir = root / "scripts"
     code_files: list[Path] = []
@@ -181,10 +206,16 @@ def audit_project(root: Path) -> dict[str, Any]:
                 animated_atlases.append(info)
 
     if not rigged_3d_models and not animated_atlases:
-        errors.append({
-            "category": "static_character_no_animation",
-            "detail": "Found neither a rigged animated 3D .glb (>=1 skin, >=4 clips under assets/models/) nor a multi-frame 2D sprite atlas (>=4 clips, >=16 frames under assets/atlases/).",
-        })
+        if is_abstract:
+            warnings.append({
+                "category": "abstract_actor_mode_bypass",
+                "detail": f"Animated actor requirement bypassed ({abstract_reason}); valid for abstract/puzzle/card/board titles.",
+            })
+        else:
+            errors.append({
+                "category": "static_character_no_animation",
+                "detail": "Found neither a rigged animated 3D .glb (>=1 skin, >=4 clips under assets/models/) nor a multi-frame 2D sprite atlas (>=4 clips, >=16 frames under assets/atlases/).",
+            })
 
     for trap in pointer_trap_files:
         errors.append({
@@ -195,6 +226,8 @@ def audit_project(root: Path) -> dict[str, Any]:
     return {
         "ok": len(errors) == 0,
         "root": str(root),
+        "abstract_actor_mode": is_abstract,
+        "abstract_actor_reason": abstract_reason,
         "ui_textures_count": len(ui_textures),
         "ui_icons_count": len(ui_icons),
         "stylebox_texture_scripts": stylebox_tex_files,
@@ -271,13 +304,63 @@ def run_self_test() -> int:
         res_good = audit_project(good)
         assert res_good["ok"], f"Expected passing audit, got {res_good}"
 
-    print(json.dumps({"ok": True, "self_test": "PASS", "checked_fixtures": 2}))
+        # Fixture 3: Abstract puzzle/card game (UI skinned, no character actor)
+        abstract_game = base / "abstract_puzzle"
+        (abstract_game / "scripts" / "ui").mkdir(parents=True)
+        (abstract_game / "scripts" / "ui" / "theme.gd").write_text(
+            "extends RefCounted\nfunc f(): var s := StyleBoxTexture.new()\n",
+            encoding="utf-8",
+        )
+        (abstract_game / "scripts" / "ui" / "board.gd").write_text(
+            "extends Control\nfunc _gui_input(event):\n\tif event is InputEventMouseButton:\n\t\tpass\n",
+            encoding="utf-8",
+        )
+        (abstract_game / "assets" / "ui" / "icons").mkdir(parents=True)
+        for name in ("btn_normal.png", "btn_hover.png", "btn_pressed.png", "panel_9s.png"):
+            (abstract_game / "assets" / "ui" / name).write_bytes(b"PNGDATA")
+        for name in ("ic_play.svg", "ic_undo.svg", "ic_hint.svg", "ic_retry.svg"):
+            (abstract_game / "assets" / "ui" / "icons" / name).write_text('<svg viewBox="0 0 64 64"></svg>', encoding="utf-8")
+
+        # Without flag or requirements.json it must still catch missing actor
+        res_abs_strict = audit_project(abstract_game)
+        assert not res_abs_strict["ok"], "Expected strict audit to fail without actor or abstract flag"
+        assert {e["category"] for e in res_abs_strict["errors"]} == {"static_character_no_animation"}
+
+        # With --allow-abstract / --no-actor CLI flag it must PASS
+        res_abs_flag = audit_project(abstract_game, allow_abstract=True)
+        assert res_abs_flag["ok"] and res_abs_flag["abstract_actor_mode"], f"Expected abstract flag PASS, got {res_abs_flag}"
+
+        # With docs/requirements.json {"actor_mode": "abstract"} it must auto-detect and PASS
+        (abstract_game / "docs").mkdir(parents=True)
+        (abstract_game / "docs" / "requirements.json").write_text(
+            json.dumps({"actor_mode": "abstract"}),
+            encoding="utf-8",
+        )
+        res_abs_req = audit_project(abstract_game)
+        assert res_abs_req["ok"] and res_abs_req["abstract_actor_reason"] == "docs/requirements.json", res_abs_req
+
+        # With docs/requirements.json {"no_actor": true} it must also auto-detect and PASS
+        (abstract_game / "docs" / "requirements.json").write_text(
+            json.dumps({"no_actor": True}),
+            encoding="utf-8",
+        )
+        res_abs_no_actor = audit_project(abstract_game)
+        assert res_abs_no_actor["ok"] and res_abs_no_actor["abstract_actor_reason"] == "docs/requirements.json", res_abs_no_actor
+
+    print(json.dumps({"ok": True, "self_test": "PASS", "checked_fixtures": 3}))
     return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Audit UI 9-slice skinning, animated actors, and Godot pointer traps.")
     parser.add_argument("--root", type=str, default=".", help="Game project root directory.")
+    parser.add_argument(
+        "--allow-abstract",
+        "--no-actor",
+        dest="allow_abstract",
+        action="store_true",
+        help="Allow abstract/puzzle/card/board projects without rigged 3D or animated 2D character actors.",
+    )
     parser.add_argument("--json", action="store_true", help="Emit JSON output.")
     parser.add_argument("--self-test", action="store_true", help="Run built-in fixture verification.")
     args = parser.parse_args()
@@ -285,7 +368,7 @@ def main() -> int:
     if args.self_test:
         return run_self_test()
 
-    report = audit_project(Path(args.root).resolve())
+    report = audit_project(Path(args.root).resolve(), allow_abstract=args.allow_abstract)
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0 if report["ok"] else 1
 

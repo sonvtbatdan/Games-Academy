@@ -114,8 +114,8 @@ python scripts/orphan_and_dup_scanner.py --root . --assets-dir assets --json > q
 # 2. Assert 0 orphans and 0 duplicate groups remain
 python -c "import json, pathlib, sys; r=json.loads(pathlib.Path('qa/orphan_dup_after.json').read_text(encoding='utf-8')); ok=(r.get('ok') and r['orphan_count']==0 and r['duplicate_group_count']==0); print('DIET_CLEAN:', ok, 'ORPHANS:', r['orphan_count'], 'DUPS:', r['duplicate_group_count']); sys.exit(0 if ok else 1)"
 
-# 3. Verify visual quality (no severe banding) and measure VRAM drop via perf_probe.gd
-godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
+# 3. Verify visual quality (no severe banding) and measure VRAM drop safely off-screen (secondary monitor or -16000,-16000, always_on_top=false)
+godot --path . --position -16000,-16000 --no-focus --audio-driver Dummy \
   --script scripts/godot_headless_harness/perf_probe.gd -- \
   --out=qa/perf_after_vram_diet.json
 ```

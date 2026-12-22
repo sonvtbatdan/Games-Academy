@@ -22,7 +22,7 @@ python adapters/detect_env.py --capability godot --json
 
 | Tier | Detection Result | UI Construction & Layout Verification Strategy |
 |---|---|---|
-| **Tier A** | `provider: "work_suite_godot"` | Runs code-first Godot 4.8+ UI scripts and offscreen dual-aspect layout/tap verification (`--position 6000,0 --no-focus --audio-driver Dummy --no-persist`) via local console & GUI binaries. |
+| **Tier A** | `provider: "work_suite_godot"` | Runs code-first Godot 4.8+ UI scripts and safe off-screen dual-aspect layout/tap verification (secondary monitor or `--position -16000,-16000 --no-focus --audio-driver Dummy --no-persist`, `always_on_top=false`) via local console & GUI binaries. |
 | **Tier B** | `provider: "path_godot"` | Executes the same Godot headless/offscreen UI smoke & bounds-overlap verifier via `PATH` Godot (or Unity UIToolkit / CanvasScaler equivalent). |
 | **Tier C** | `provider: "web_html5_fallback"` | Implements responsive CSS Grid / Viewport (`dvh`/`svh` + `env(safe-area-inset-*)`) + Canvas2D HUD with Playwright/headless viewport assertions at `1280x720` and `390x844`. |
 

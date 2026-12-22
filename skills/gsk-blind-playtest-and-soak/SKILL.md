@@ -125,8 +125,8 @@ At cycles `10, 20, ..., 100`, sample and append to `qa/soak_report.json`:
 ## Verification Gate
 
 ```bash
-# 1. Run baseline vs post-soak perf/orphan probe
-godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
+# 1. Run baseline vs post-soak perf/orphan probe safely off-screen (secondary monitor or -16000,-16000, always_on_top=false)
+godot --path . --position -16000,-16000 --no-focus --audio-driver Dummy \
   --script scripts/godot_headless_harness/perf_probe.gd -- \
   --scenes=menu:res://scenes/menu.tscn,play:res://scenes/main.tscn \
   --warmup=20 --samples=120 --max-orphans=0 --out=qa/soak_perf_check.json

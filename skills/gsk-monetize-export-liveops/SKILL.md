@@ -2,13 +2,9 @@
 name: gsk-monetize-export-liveops
 chapter: "10_monetize_publish_liveops"
 description: >-
-  Executes ethical monetization (AdMob + server-verified IAP/DLC), timeout-safe
-  headless multi-platform release packaging (Android, iOS, Windows, Web/PWA,
-  Steamworks), Store/ASO listing preparation, and post-launch LiveOps telemetry,
-  remote JSON balance hot-patching, and staged AI bug-fix workflows. Activates
-  when shipping a security- and compliance-verified release candidate to stores.
-  Does not perform core gameplay balancing or security pentesting (see Chapters
-  03 and 07).
+  Implements ethical AdMob/IAP monetization, cross-platform timeout-safe
+  exports via export_smoke_verify.py, Store ASO kits, anonymized telemetry, and
+  signed remote balance LiveOps.
 ---
 
 # Monetization, Multi-Platform Export, Store ASO & LiveOps
@@ -66,15 +62,21 @@ func show_rewarded(placement_id: String) -> void:
   - Validate Google Play Billing, Apple StoreKit 2, and Steam Microtransaction receipts on your backend server before granting entitlements or premium currency (never trust client-side success callbacks alone).
   - Package downloadable cosmetic themes or expansion packs as Ed25519-signed `.pck` DLC bundles verified prior to `ProjectSettings.load_resource_pack()`.
 
-### 2. Timeout-Wrapped Headless Multi-Platform Export
-Wrap every headless export command in an explicit timeout (preventing hung shader builds or orphaned daemons) and audit every output tree with `scripts/build_hygiene_audit.py`:
+### 2. Timeout-Wrapped Cross-Platform Multi-Platform Export
+Never rely on POSIX-only `timeout` wrappers that break on Windows PowerShell 5.1. Run headless exports with a cross-platform Python subprocess timeout (`subprocess.run(..., timeout=300)`), then verify artifact size, `LastWriteTime` freshness, and safe off-screen boot smoke via `scripts/export_smoke_verify.py` plus `scripts/build_hygiene_audit.py`:
 
 ```bash
-# Timeout-wrapped headless release exports (CI / POSIX)
-timeout 300 godot4 --headless --export-release "Android AAB" build/android/game.aab
-timeout 300 godot4 --headless --export-release "Windows Desktop" build/windows/Game.exe
-python scripts/build_hygiene_audit.py --root build/android --target-regions US,EU,UK,JP --json
-python scripts/build_hygiene_audit.py --root build/windows --target-regions US,EU,UK,JP --json
+# 1. Cross-platform timeout-safe Godot release export (Windows PowerShell / macOS / Linux / CI)
+python -c "import subprocess; subprocess.run(['godot', '--headless', '--path', '.', '--export-release', 'Windows Desktop', 'build/windows/Game.exe'], timeout=300, check=True)"
+python -c "import subprocess; subprocess.run(['godot', '--headless', '--path', '.', '--export-release', 'Android AAB', 'build/android/game.aab'], timeout=300, check=True)"
+
+# 2. Verify artifact freshness, size cap, and off-screen real binary launch smoke
+python "$GSK_ACADEMY_ROOT/scripts/export_smoke_verify.py" --artifact build/windows/Game.exe --source . --max-mb 150 --boot-seconds 3
+python "$GSK_ACADEMY_ROOT/scripts/export_smoke_verify.py" --artifact build/android/game.aab --source . --max-mb 150 --skip-launch
+
+# 3. Audit exported trees for forbidden files, secrets, and regional license blocks
+python "$GSK_ACADEMY_ROOT/scripts/build_hygiene_audit.py" --root build/android --target-regions US,EU,UK,JP --json
+python "$GSK_ACADEMY_ROOT/scripts/build_hygiene_audit.py" --root build/windows --target-regions US,EU,UK,JP --json
 ```
 
 | Platform | Deliverables | Toolchain & Signing Requirements | Mandatory Post-Build Check |
@@ -128,7 +130,7 @@ google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
 
 ## Verification Gate
 
-1. **Build Artifact Verification:** Every target platform artifact exists (`size > 0`), has `LastWriteTime` newer than the latest source edit, embeds the 7-size `.ico` (Windows), and passes `scripts/build_hygiene_audit.py` (`0` violations).
+1. **Build Artifact Verification:** `python "$GSK_ACADEMY_ROOT/scripts/export_smoke_verify.py"` confirms every target platform artifact exists (`size > 0`), has `LastWriteTime` newer than the latest source edit, passes real binary launch smoke, embeds the 7-size `.ico` (Windows), and passes `scripts/build_hygiene_audit.py` (`0` violations).
 2. **Monetization Mock & Receipt Check:** `ads.gd` PC mock exercises `loaded`, `rewarded`, `dismissed`, and `failed` cleanly; backend IAP verifier rejects tampered/replayed receipts.
 3. **Store Kit Check:** `PUBLISHING.md`, all required capsule sizes, `Store-safe` trailer, Privacy Policy URL, and `app-ads.txt` (`HTTP 200`) are verified present.
 4. **LiveOps Round-Trip:** PostHog staging receives clean PII-free funnel events, and client applies a valid Ed25519-signed `balance_vN.json` while rejecting an unsigned/tampered payload.

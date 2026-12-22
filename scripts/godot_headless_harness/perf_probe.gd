@@ -3,10 +3,10 @@ extends SceneTree
 ##
 ## Loads one or more target scenes, samples frame times and Performance monitors
 ## across idle/active windows, checks orphan nodes and memory growth, writes a
-## structured JSON report, and ALWAYS exits cleanly with quit(0).
+## structured JSON report, and ALWAYS exits cleanly with quit(0 if ok else 1).
 ##
 ## Example invocation:
-##   godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
+##   godot --path . --position -16000,-16000 --no-focus --audio-driver Dummy \
 ##     --script scripts/godot_headless_harness/perf_probe.gd -- \
 ##     --scenes=menu:res://scenes/menu.tscn,battle:res://scenes/battle.tscn \
 ##     --warmup=20 --samples=120 --min-fps=60 --max-p99-ms=16.6 --out=qa/perf_report.json
@@ -24,8 +24,25 @@ var _cfg := {
 
 
 func _initialize() -> void:
+	_configure_safe_offscreen_window()
 	_parse_args()
 	call_deferred("_run_probe")
+
+
+func _configure_safe_offscreen_window() -> void:
+	if DisplayServer.get_name().to_lower() == "headless":
+		return
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, false)
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	var screen_count := DisplayServer.get_screen_count()
+	var primary := DisplayServer.get_primary_screen()
+	if screen_count >= 2:
+		for s in range(screen_count):
+			if s != primary:
+				var pos := DisplayServer.screen_get_position(s)
+				DisplayServer.window_set_position(pos + Vector2i(32, 32))
+				return
+	DisplayServer.window_set_position(Vector2i(-16000, -16000))
 
 
 func _parse_args() -> void:
@@ -219,4 +236,4 @@ func _run_probe() -> void:
 
 func _emit_and_quit(report: Dictionary) -> void:
 	print(JSON.stringify(report))
-	quit(0)
+	quit(0 if bool(report.get("ok", false)) else 1)

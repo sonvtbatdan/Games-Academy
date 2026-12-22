@@ -126,8 +126,8 @@ void fragment() {
 # 1. Compile-check all .gdshader and gameplay VFX scripts headlessly (0 shader/script errors)
 godot --headless --path . --quit-after 3
 
-# 2. Capture impact-frame screenshots offscreen and inspect before/after clarity
-godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
+# 2. Capture impact-frame screenshots safely off-screen (secondary monitor or -16000,-16000, always_on_top=false) and inspect before/after clarity
+godot --path . --position -16000,-16000 --no-focus --audio-driver Dummy \
   --script scripts/godot_headless_harness/offscreen_shots.gd -- \
   --scene=res://scenes/vfx_test.tscn --out=qa/shots/feel \
   --viewports=desktop_16x9:1280x720 --taps=TriggerHeavyHitButton --settle-frames=3

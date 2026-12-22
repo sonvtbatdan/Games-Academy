@@ -2,7 +2,7 @@
 """Automated verification suite for the Games Academy (gsk-*) open-source monorepo.
 
 Checks:
-  1. Manifest integrity & exact 40/40 skill parity with skills/gsk-*/SKILL.md
+  1. Manifest integrity & exact 41/41 skill parity with skills/gsk-*/SKILL.md
   2. Every SKILL.md frontmatter (name == folder, gsk-* prefix, chapter, description)
      and required sections (Chapter & Gate Contract, Tier A/B/C, Verification, Lessons)
   3. All Python scripts compile cleanly and pass `--self-test`
@@ -74,8 +74,10 @@ def main() -> int:
     for ch in manifest.get("chapters", []):
         expected_skills.extend(ch.get("skills", []))
 
-    if len(expected_skills) != 40:
-        errors.append(f"Expected 40 skills in manifest.json, got {len(expected_skills)}")
+    if len(expected_skills) != 41:
+        errors.append(f"Expected 41 skills in manifest.json, got {len(expected_skills)}")
+    if manifest.get("skill_count") != len(expected_skills):
+        errors.append(f"manifest.json skill_count={manifest.get('skill_count')} != {len(expected_skills)}")
 
     skills_dir = REPO_ROOT / "skills"
     actual_dirs = sorted([d.name for d in skills_dir.iterdir() if d.is_dir() and d.name.startswith("gsk-")]) if skills_dir.is_dir() else []
@@ -116,6 +118,10 @@ def main() -> int:
     py_scripts = [
         REPO_ROOT / "adapters" / "detect_env.py",
         REPO_ROOT / "adapters" / "vram_guard.py",
+        REPO_ROOT / "scripts" / "gsk_init.py",
+        REPO_ROOT / "scripts" / "wave_gate.py",
+        REPO_ROOT / "scripts" / "qa_pipeline.py",
+        REPO_ROOT / "scripts" / "export_smoke_verify.py",
         REPO_ROOT / "scripts" / "pixel_forge.py",
         REPO_ROOT / "scripts" / "views_align_4x4.py",
         REPO_ROOT / "scripts" / "dsp_ogg_synth.py",
@@ -146,10 +152,22 @@ def main() -> int:
     # Validate templates & Godot/C# harness files
     other_required = manifest.get("templates", []) + [
         s for s in manifest.get("scripts", []) if not s.endswith(".py")
-    ] + ["README.md", "LICENSE", ".gitignore", "install.ps1", "install.sh", "adapters/work_suite.example.json"]
+    ] + [
+        "README.md",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "FAST_DISPATCH.md",
+        "profiles.json",
+        "LICENSE",
+        ".gitignore",
+        "install.ps1",
+        "install.sh",
+        "adapters/work_suite.example.json",
+    ]
     for rel in other_required:
         p = REPO_ROOT / rel
-        if not p.is_file() or p.stat().st_size < 100:
+        min_bytes = 5 if rel == "CLAUDE.md" else 100
+        if not p.is_file() or p.stat().st_size < min_bytes:
             errors.append(f"Missing or empty required file: {rel}")
 
     # Open-Source Leak Gate across all tracked/public text files

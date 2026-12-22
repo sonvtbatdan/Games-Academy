@@ -48,7 +48,8 @@ python adapters/detect_env.py --json
 1. Run `perf_probe.gd` across all core states before touching runtime loops:
 
 ```bash
-godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
+# Safe off-screen placement (secondary monitor or -16000,-16000, always_on_top=false)
+godot --path . --position -16000,-16000 --no-focus --audio-driver Dummy \
   --script scripts/godot_headless_harness/perf_probe.gd -- \
   --scenes=menu:res://scenes/menu.tscn,idle:res://scenes/main.tscn,peak:res://scenes/vfx_test.tscn \
   --warmup=20 --samples=180 --min-fps=60 --max-p99-ms=16.6 --max-orphans=0 \
@@ -149,8 +150,8 @@ scons platform=android target=template_release arch=arm64 profile=custom.py -j8
 ## Verification Gate
 
 ```bash
-# 1. Verify sustained >= 60 FPS, p99 <= 16.6ms, and 0 orphan leaks
-godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
+# 1. Verify sustained >= 60 FPS, p99 <= 16.6ms, and 0 orphan leaks safely off-screen (secondary monitor or -16000,-16000, always_on_top=false)
+godot --path . --position -16000,-16000 --no-focus --audio-driver Dummy \
   --script scripts/godot_headless_harness/perf_probe.gd -- \
   --scenes=menu:res://scenes/menu.tscn,idle:res://scenes/main.tscn,peak:res://scenes/vfx_test.tscn \
   --warmup=20 --samples=180 --min-fps=60 --max-p99-ms=16.6 --max-orphans=0 \

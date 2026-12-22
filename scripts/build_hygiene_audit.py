@@ -5,7 +5,7 @@ Scans a game build/export directory before public release or store submission:
   1. Forbidden directories (_Source, workplace, .git, .godot, raw_assets, etc.)
   2. Leaked source, backup, or secret files (.env, .blend, .bak, *.keystore, *.jks, *secret*, etc.)
   3. Hardcoded API key, private key, encryption key, or debug unlock patterns in text files
-  4. Regional license conflicts in manifest.json (`blocked_regions` vs `--target-regions`)
+  4. Regional license conflicts in *manifest*.json (`blocked_regions` vs `--target-regions`)
 
 Usage:
   python scripts/build_hygiene_audit.py --root build/release --target-regions US,EU,UK,JP --json
@@ -270,7 +270,7 @@ def audit_directory(root: Path, target_regions: Optional[Iterable[str]] = None) 
                     }
                 )
 
-            if fname.lower() == "manifest.json":
+            if fnmatch.fnmatch(fname.lower(), "*manifest*.json"):
                 violations.extend(_scan_manifest_regions(fpath, rel_file, region_set))
 
             ext = fpath.suffix.lower()
@@ -316,11 +316,25 @@ def _self_test() -> int:
             ),
             encoding="utf-8",
         )
+        (clean_dir / "assets" / "asset_manifest.json").write_text(
+            json.dumps(
+                {
+                    "assets": [
+                        {
+                            "id": "ui_panel_9slice",
+                            "license": "CC0",
+                            "blocked_regions": [],
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
         clean_report = audit_directory(clean_dir, ["US", "EU", "UK", "KR"])
         assert clean_report["ok"] is True, f"Expected clean build to pass: {clean_report}"
         assert clean_report["violation_count"] == 0
 
-        # Case 2: Dirty release tree must detect all 4 violation categories
+        # Case 2: Dirty release tree must detect all 4 violation categories (including asset_manifest.json & audio_manifest.json)
         dirty_dir = tmp_path / "dirty_build"
         (dirty_dir / "_Source").mkdir(parents=True)
         (dirty_dir / "_Source" / "raw.psd").write_bytes(b"PSD")
@@ -348,13 +362,40 @@ def _self_test() -> int:
             ),
             encoding="utf-8",
         )
+        (dirty_dir / "assets" / "asset_manifest.json").write_text(
+            json.dumps(
+                {
+                    "assets": [
+                        {
+                            "id": "npc_regional_mesh",
+                            "license": "Regional-Restricted",
+                            "blocked_regions": ["KR"],
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        (dirty_dir / "assets" / "audio_manifest.json").write_text(
+            json.dumps(
+                {
+                    "tracks": [
+                        {
+                            "id": "bgm_restricted",
+                            "blocked_regions": ["EU"],
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
         dirty_report = audit_directory(dirty_dir, ["US", "EU", "KR"])
         assert dirty_report["ok"] is False, "Expected dirty build to fail"
         cats = dirty_report["summary_by_category"]
         assert cats.get("forbidden_directory", 0) >= 2, f"Missing forbidden_directory: {cats}"
         assert cats.get("forbidden_file", 0) >= 3, f"Missing forbidden_file: {cats}"
         assert cats.get("secret_or_debug_pattern", 0) >= 2, f"Missing secret_or_debug_pattern: {cats}"
-        assert cats.get("regional_license_conflict", 0) == 1, f"Missing regional_license_conflict: {cats}"
+        assert cats.get("regional_license_conflict", 0) == 3, f"Expected 3 regional_license_conflict hits across *manifest*.json: {cats}"
 
     print(
         json.dumps(

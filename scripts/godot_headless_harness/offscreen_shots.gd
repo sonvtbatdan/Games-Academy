@@ -8,7 +8,7 @@ extends SceneTree
 ## and emits a structured JSON report.
 ##
 ## Example invocation:
-##   godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
+##   godot --path . --position -16000,-16000 --no-focus --audio-driver Dummy \
 ##     --script scripts/godot_headless_harness/offscreen_shots.gd -- \
 ##     --scene=res://scenes/main.tscn --out=qa/shots \
 ##     --viewports=mobile_9x16:540x960 \
@@ -41,8 +41,25 @@ const CONTAINER_CLASSES := [
 
 
 func _initialize() -> void:
+	_configure_safe_offscreen_window()
 	_parse_args()
 	call_deferred("_run_suite")
+
+
+func _configure_safe_offscreen_window() -> void:
+	if DisplayServer.get_name().to_lower() == "headless":
+		return
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, false)
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	var screen_count := DisplayServer.get_screen_count()
+	var primary := DisplayServer.get_primary_screen()
+	if screen_count >= 2:
+		for s in range(screen_count):
+			if s != primary:
+				var pos := DisplayServer.screen_get_position(s)
+				DisplayServer.window_set_position(pos + Vector2i(32, 32))
+				return
+	DisplayServer.window_set_position(Vector2i(-16000, -16000))
 
 
 func _parse_args() -> void:
@@ -119,6 +136,9 @@ func _audit_layout(scene_root: Node, vp_size: Vector2i) -> Dictionary:
 	var out_of_bounds_controls: Array = []
 	var tiny_buttons: Array = []
 	var pointer_eating_containers: Array = []
+	var text_overflow_controls: Array = []
+	var overlapping_buttons: Array = []
+	var visible_buttons: Array = []
 	var vp_rect := root.get_visible_rect()
 	if vp_rect.size.x <= 1.0 or vp_rect.size.y <= 1.0:
 		vp_rect = Rect2(Vector2.ZERO, Vector2(vp_size))
@@ -130,8 +150,22 @@ func _audit_layout(scene_root: Node, vp_size: Vector2i) -> Dictionary:
 		if r.size.x <= 0.5 or r.size.y <= 0.5:
 			zero_size_controls.append(str(ctrl.get_path()))
 			continue
-		if ctrl is BaseButton and (r.size.x < min_hit or r.size.y < min_hit):
-			tiny_buttons.append({"path": str(ctrl.get_path()), "size": [r.size.x, r.size.y]})
+		if ctrl is BaseButton:
+			visible_buttons.append({"node": ctrl, "rect": r})
+			if r.size.x < min_hit or r.size.y < min_hit:
+				tiny_buttons.append({"path": str(ctrl.get_path()), "size": [r.size.x, r.size.y]})
+		if ctrl is Label or ctrl is Button or ctrl is RichTextLabel:
+			var raw_min := ctrl.get_minimum_size()
+			var comb_min := ctrl.get_combined_minimum_size()
+			var req_x := maxf(raw_min.x, comb_min.x)
+			var req_y := maxf(raw_min.y, comb_min.y)
+			if req_x > ctrl.size.x + 2.0 or req_y > ctrl.size.y + 2.0:
+				text_overflow_controls.append({
+					"path": str(ctrl.get_path()),
+					"class": ctrl.get_class(),
+					"size": [ctrl.size.x, ctrl.size.y],
+					"min_size": [req_x, req_y],
+				})
 		if not vp_rect.intersects(r):
 			out_of_bounds_controls.append({"path": str(ctrl.get_path()), "rect": [r.position.x, r.position.y, r.size.x, r.size.y]})
 		if ctrl.get_class() in CONTAINER_CLASSES and ctrl.mouse_filter == Control.MOUSE_FILTER_STOP:
@@ -141,12 +175,34 @@ func _audit_layout(scene_root: Node, vp_size: Vector2i) -> Dictionary:
 				"size": [r.size.x, r.size.y],
 			})
 
+	for i in range(visible_buttons.size()):
+		var a_node := visible_buttons[i]["node"] as BaseButton
+		var a_rect := visible_buttons[i]["rect"] as Rect2
+		var a_parent := a_node.get_parent()
+		for j in range(i + 1, visible_buttons.size()):
+			var b_node := visible_buttons[j]["node"] as BaseButton
+			if b_node.get_parent() != a_parent:
+				continue
+			var b_rect := visible_buttons[j]["rect"] as Rect2
+			if a_rect.intersects(b_rect):
+				var inter := a_rect.intersection(b_rect)
+				var area := inter.size.x * inter.size.y
+				if area > 4.0:
+					overlapping_buttons.append({
+						"a": str(a_node.get_path()),
+						"b": str(b_node.get_path()),
+						"overlap_area_px2": snappedf(area, 0.01),
+						"overlap_rect": [inter.position.x, inter.position.y, inter.size.x, inter.size.y],
+					})
+
 	return {
 		"visible_controls": controls.size(),
 		"zero_size_controls": zero_size_controls,
 		"tiny_buttons": tiny_buttons,
 		"out_of_bounds_controls": out_of_bounds_controls,
 		"pointer_eating_containers": pointer_eating_containers,
+		"text_overflow_controls": text_overflow_controls,
+		"overlapping_buttons": overlapping_buttons,
 	}
 
 
@@ -298,6 +354,9 @@ func _run_suite() -> void:
 
 		var layout := _audit_layout(inst, vp_size)
 		var base_shot := _capture_viewport(out_abs.path_join("%s_initial.png" % label))
+		if not bool(base_shot.get("captured", false)):
+			report["ok"] = false
+			(report["errors"] as Array).append("Initial screenshot capture failed for %s: %s" % [label, String(base_shot.get("reason", "unknown"))])
 		var tap_results: Array = []
 		var gesture_results: Array = []
 
@@ -319,16 +378,25 @@ func _run_suite() -> void:
 			var center := rect.get_center()
 			await _simulate_tap_at(center)
 			var after_sig := _frame_signature()
-			var changed := (before_sig != after_sig) or before_sig.is_empty()
-			var tap_ok := changed or not req_change
+			var sig_valid := not before_sig.is_empty() and not after_sig.is_empty()
+			var changed := sig_valid and (before_sig != after_sig)
+			var tap_shot := _capture_viewport(out_abs.path_join("%s_tap%d_%s.png" % [label, idx + 1, target_name]))
+			var shot_ok := bool(tap_shot.get("captured", false))
+			var tap_ok := sig_valid and shot_ok and (changed or not req_change)
+			var tap_reason := ""
+			if not sig_valid:
+				tap_reason = "empty_frame_signature"
+			elif not shot_ok:
+				tap_reason = "screenshot_capture_failed"
+			elif not tap_ok:
+				tap_reason = "input_had_no_visual_effect"
 			if not tap_ok:
 				report["ok"] = false
-			var tap_shot := _capture_viewport(out_abs.path_join("%s_tap%d_%s.png" % [label, idx + 1, target_name]))
 			tap_results.append({
 				"target": target_name,
 				"ok": tap_ok,
 				"changed": changed,
-				"reason": "" if tap_ok else "input_had_no_visual_effect",
+				"reason": tap_reason,
 				"center": [center.x, center.y],
 				"hitbox": [rect.size.x, rect.size.y],
 				"shot": tap_shot,
@@ -342,17 +410,27 @@ func _run_suite() -> void:
 			var before_c := _frame_signature()
 			await _simulate_tap_at(pt)
 			var after_c := _frame_signature()
-			var changed_c := (before_c != after_c) or before_c.is_empty()
-			var ok_c := changed_c or not req_change
+			var sig_valid_c := not before_c.is_empty() and not after_c.is_empty()
+			var changed_c := sig_valid_c and (before_c != after_c)
+			var shot_c := _capture_viewport(out_abs.path_join("%s_click%d.png" % [label, c_idx + 1]))
+			var shot_ok_c := bool(shot_c.get("captured", false))
+			var ok_c := sig_valid_c and shot_ok_c and (changed_c or not req_change)
+			var reason_c := ""
+			if not sig_valid_c:
+				reason_c = "empty_frame_signature"
+			elif not shot_ok_c:
+				reason_c = "screenshot_capture_failed"
+			elif not ok_c:
+				reason_c = "input_had_no_visual_effect"
 			if not ok_c:
 				report["ok"] = false
-			var shot_c := _capture_viewport(out_abs.path_join("%s_click%d.png" % [label, c_idx + 1]))
 			gesture_results.append({
 				"kind": "click",
 				"spec": c_spec,
 				"pos": [pt.x, pt.y],
 				"ok": ok_c,
 				"changed": changed_c,
+				"reason": reason_c,
 				"shot": shot_c,
 			})
 
@@ -366,11 +444,20 @@ func _run_suite() -> void:
 			var before_s := _frame_signature()
 			await _simulate_swipe(p_from, p_to)
 			var after_s := _frame_signature()
-			var changed_s := (before_s != after_s) or before_s.is_empty()
-			var ok_s := changed_s or not req_change
+			var sig_valid_s := not before_s.is_empty() and not after_s.is_empty()
+			var changed_s := sig_valid_s and (before_s != after_s)
+			var shot_s := _capture_viewport(out_abs.path_join("%s_swipe%d.png" % [label, s_idx + 1]))
+			var shot_ok_s := bool(shot_s.get("captured", false))
+			var ok_s := sig_valid_s and shot_ok_s and (changed_s or not req_change)
+			var reason_s := ""
+			if not sig_valid_s:
+				reason_s = "empty_frame_signature"
+			elif not shot_ok_s:
+				reason_s = "screenshot_capture_failed"
+			elif not ok_s:
+				reason_s = "input_had_no_visual_effect"
 			if not ok_s:
 				report["ok"] = false
-			var shot_s := _capture_viewport(out_abs.path_join("%s_swipe%d.png" % [label, s_idx + 1]))
 			gesture_results.append({
 				"kind": "swipe",
 				"spec": s_spec,
@@ -378,11 +465,16 @@ func _run_suite() -> void:
 				"to": [p_to.x, p_to.y],
 				"ok": ok_s,
 				"changed": changed_s,
+				"reason": reason_s,
 				"shot": shot_s,
 			})
 
 		var post_layout := _audit_layout(inst, vp_size)
 		if (layout["zero_size_controls"] as Array).size() > 0 or (layout["out_of_bounds_controls"] as Array).size() > 0:
+			report["ok"] = false
+		if (layout["text_overflow_controls"] as Array).size() > 0 or (post_layout["text_overflow_controls"] as Array).size() > 0:
+			report["ok"] = false
+		if (layout["overlapping_buttons"] as Array).size() > 0 or (post_layout["overlapping_buttons"] as Array).size() > 0:
 			report["ok"] = false
 		if bool(_cfg["strict_mouse_filter"]) and ((layout["pointer_eating_containers"] as Array).size() > 0 or (post_layout["pointer_eating_containers"] as Array).size() > 0):
 			report["ok"] = false

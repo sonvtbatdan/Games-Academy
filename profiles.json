@@ -1,0 +1,433 @@
+{
+  "schema_version": 1,
+  "gateway_skills": [
+    "gsk-router",
+    "gsk-wave-orchestrator",
+    "gsk-qa-autofix-gate"
+  ],
+  "max_skills_per_phase": 5,
+  "max_skills_per_worker": 2,
+  "profiles": {
+    "2d_mobile_puzzle": {
+      "id": "2d_mobile_puzzle",
+      "name": "2D Mobile Puzzle & Casual (Godot 4.8)",
+      "engine": "godot-4.8",
+      "allow_abstract_assets": true,
+      "phases": {
+        "phase_1_design": [
+          "gsk-router",
+          "gsk-idea-teardown",
+          "gsk-world-lexicon-art-bible",
+          "gsk-systems-ledger-blueprint"
+        ],
+        "phase_2_core": [
+          "gsk-wave-orchestrator",
+          "gsk-engine-scaffold",
+          "gsk-headless-sim-core",
+          "gsk-atomic-save",
+          "gsk-responsive-ui-shell"
+        ],
+        "phase_3_gameplay": [
+          "gsk-solver-level-gen",
+          "gsk-bot-balance-arena",
+          "gsk-headless-sim-core"
+        ],
+        "phase_4_assets": [
+          "gsk-vram-scheduler",
+          "gsk-batch-image-sheets",
+          "gsk-cutout-defringe-watermark",
+          "gsk-spritesheet-ui-and-vfx",
+          "gsk-game-audio-sfx-bgm-voice"
+        ],
+        "phase_5_qa_polish": [
+          "gsk-safe-asset-binding",
+          "gsk-offscreen-visual-tap-qa",
+          "gsk-blind-playtest-and-soak",
+          "gsk-seven-layer-game-feel",
+          "gsk-qa-autofix-gate"
+        ],
+        "phase_6_opt_ship": [
+          "gsk-orphan-vram-and-audio-diet",
+          "gsk-runtime-60fps-and-binary-strip",
+          "gsk-pck-encrypt-and-gdmaim",
+          "gsk-i18n-a11y-ai-compliance",
+          "gsk-monetize-export-liveops"
+        ]
+      },
+      "skip_skills": [
+        "gsk-desktop-companion-win32",
+        "gsk-combat-economy-item-balancer",
+        "gsk-live-crucible-studio",
+        "gsk-even-pixel-and-palette",
+        "gsk-sprite-stacking-3d",
+        "gsk-ai-3d-mesh-gen",
+        "gsk-blender-retopo-normal-bake",
+        "gsk-3d-rig-and-motion",
+        "gsk-frustum-culling-pruner",
+        "gsk-3d-reuse-lod-and-gltf-pack",
+        "gsk-server-authoritative-pentest"
+      ],
+      "default_dirs": [
+        "scenes",
+        "scripts/sim",
+        "scripts/core",
+        "scripts/services",
+        "scripts/view",
+        "scripts/view/ui",
+        "scripts/vfx",
+        "scripts/audio",
+        "shaders",
+        "data",
+        "data/locales",
+        "assets/ui",
+        "assets/ui/icons",
+        "assets/sprites",
+        "assets/audio/sfx",
+        "assets/audio/bgm",
+        "art/originals",
+        "tests/sim",
+        "tests/ui",
+        "qa",
+        "docs"
+      ],
+      "fast_track_docs": [
+        "docs/BRIEF_FAST_TRACK.md",
+        "docs/CONTRACT.md"
+      ]
+    },
+    "2d_pixel_action": {
+      "id": "2d_pixel_action",
+      "name": "2D Pixel-Art Action & Roguelite (Godot 4.8)",
+      "engine": "godot-4.8",
+      "allow_abstract_assets": false,
+      "phases": {
+        "phase_1_design": [
+          "gsk-router",
+          "gsk-idea-teardown",
+          "gsk-world-lexicon-art-bible",
+          "gsk-systems-ledger-blueprint"
+        ],
+        "phase_2_core": [
+          "gsk-wave-orchestrator",
+          "gsk-engine-scaffold",
+          "gsk-headless-sim-core",
+          "gsk-atomic-save",
+          "gsk-responsive-ui-shell"
+        ],
+        "phase_3_gameplay": [
+          "gsk-bot-balance-arena",
+          "gsk-combat-economy-item-balancer",
+          "gsk-live-crucible-studio"
+        ],
+        "phase_4_assets": [
+          "gsk-vram-scheduler",
+          "gsk-batch-image-sheets",
+          "gsk-even-pixel-and-palette",
+          "gsk-spritesheet-ui-and-vfx",
+          "gsk-game-audio-sfx-bgm-voice"
+        ],
+        "phase_5_qa_polish": [
+          "gsk-safe-asset-binding",
+          "gsk-offscreen-visual-tap-qa",
+          "gsk-blind-playtest-and-soak",
+          "gsk-seven-layer-game-feel",
+          "gsk-qa-autofix-gate"
+        ],
+        "phase_6_opt_ship": [
+          "gsk-orphan-vram-and-audio-diet",
+          "gsk-runtime-60fps-and-binary-strip",
+          "gsk-client-anticheat-save-hmac",
+          "gsk-i18n-a11y-ai-compliance",
+          "gsk-monetize-export-liveops"
+        ]
+      },
+      "skip_skills": [
+        "gsk-desktop-companion-win32",
+        "gsk-solver-level-gen",
+        "gsk-sprite-stacking-3d",
+        "gsk-ai-3d-mesh-gen",
+        "gsk-blender-retopo-normal-bake",
+        "gsk-3d-rig-and-motion",
+        "gsk-frustum-culling-pruner",
+        "gsk-3d-reuse-lod-and-gltf-pack",
+        "gsk-server-authoritative-pentest"
+      ],
+      "default_dirs": [
+        "scenes",
+        "scripts/sim",
+        "scripts/core",
+        "scripts/services",
+        "scripts/view",
+        "scripts/view/ui",
+        "scripts/vfx",
+        "scripts/audio",
+        "shaders",
+        "data",
+        "data/locales",
+        "assets/ui",
+        "assets/ui/icons",
+        "assets/pixel",
+        "assets/audio/sfx",
+        "assets/audio/bgm",
+        "art/originals",
+        "tests/sim",
+        "tests/ui",
+        "qa",
+        "docs"
+      ],
+      "fast_track_docs": [
+        "docs/BRIEF_FAST_TRACK.md",
+        "docs/CONTRACT.md"
+      ]
+    },
+    "25d_sprite_stack": {
+      "id": "25d_sprite_stack",
+      "name": "2.5D Sprite-Stacking & Isometric Diorama (Godot 4.8)",
+      "engine": "godot-4.8",
+      "allow_abstract_assets": false,
+      "phases": {
+        "phase_1_design": [
+          "gsk-router",
+          "gsk-idea-teardown",
+          "gsk-world-lexicon-art-bible",
+          "gsk-systems-ledger-blueprint"
+        ],
+        "phase_2_core": [
+          "gsk-wave-orchestrator",
+          "gsk-engine-scaffold",
+          "gsk-headless-sim-core",
+          "gsk-atomic-save",
+          "gsk-responsive-ui-shell"
+        ],
+        "phase_3_gameplay": [
+          "gsk-bot-balance-arena",
+          "gsk-combat-economy-item-balancer",
+          "gsk-live-crucible-studio"
+        ],
+        "phase_4_assets": [
+          "gsk-vram-scheduler",
+          "gsk-batch-image-sheets",
+          "gsk-cutout-defringe-watermark",
+          "gsk-sprite-stacking-3d",
+          "gsk-game-audio-sfx-bgm-voice"
+        ],
+        "phase_5_qa_polish": [
+          "gsk-safe-asset-binding",
+          "gsk-offscreen-visual-tap-qa",
+          "gsk-blind-playtest-and-soak",
+          "gsk-seven-layer-game-feel",
+          "gsk-qa-autofix-gate"
+        ],
+        "phase_6_opt_ship": [
+          "gsk-frustum-culling-pruner",
+          "gsk-orphan-vram-and-audio-diet",
+          "gsk-runtime-60fps-and-binary-strip",
+          "gsk-pck-encrypt-and-gdmaim",
+          "gsk-monetize-export-liveops"
+        ]
+      },
+      "skip_skills": [
+        "gsk-desktop-companion-win32",
+        "gsk-solver-level-gen",
+        "gsk-ai-3d-mesh-gen",
+        "gsk-blender-retopo-normal-bake",
+        "gsk-3d-rig-and-motion",
+        "gsk-3d-reuse-lod-and-gltf-pack",
+        "gsk-server-authoritative-pentest",
+        "gsk-community-seeding-and-mod"
+      ],
+      "default_dirs": [
+        "scenes",
+        "scripts/sim",
+        "scripts/core",
+        "scripts/services",
+        "scripts/view",
+        "scripts/view/ui",
+        "scripts/vfx",
+        "scripts/audio",
+        "shaders",
+        "data",
+        "data/locales",
+        "assets/ui",
+        "assets/ui/icons",
+        "assets/stacks",
+        "assets/audio/sfx",
+        "assets/audio/bgm",
+        "art/originals",
+        "tests/sim",
+        "tests/ui",
+        "qa",
+        "docs"
+      ],
+      "fast_track_docs": [
+        "docs/BRIEF_FAST_TRACK.md",
+        "docs/CONTRACT.md"
+      ]
+    },
+    "3d_lowpoly_multi": {
+      "id": "3d_lowpoly_multi",
+      "name": "3D Low-Poly Action & Multiplayer Arena (Godot 4.8)",
+      "engine": "godot-4.8",
+      "allow_abstract_assets": false,
+      "phases": {
+        "phase_1_design": [
+          "gsk-router",
+          "gsk-idea-teardown",
+          "gsk-world-lexicon-art-bible",
+          "gsk-systems-ledger-blueprint"
+        ],
+        "phase_2_core": [
+          "gsk-wave-orchestrator",
+          "gsk-engine-scaffold",
+          "gsk-headless-sim-core",
+          "gsk-atomic-save",
+          "gsk-responsive-ui-shell"
+        ],
+        "phase_3_gameplay": [
+          "gsk-bot-balance-arena",
+          "gsk-combat-economy-item-balancer",
+          "gsk-live-crucible-studio"
+        ],
+        "phase_4_assets": [
+          "gsk-vram-scheduler",
+          "gsk-ai-3d-mesh-gen",
+          "gsk-blender-retopo-normal-bake",
+          "gsk-3d-rig-and-motion",
+          "gsk-game-audio-sfx-bgm-voice"
+        ],
+        "phase_5_qa_polish": [
+          "gsk-safe-asset-binding",
+          "gsk-offscreen-visual-tap-qa",
+          "gsk-blind-playtest-and-soak",
+          "gsk-seven-layer-game-feel",
+          "gsk-qa-autofix-gate"
+        ],
+        "phase_6_opt_ship": [
+          "gsk-frustum-culling-pruner",
+          "gsk-3d-reuse-lod-and-gltf-pack",
+          "gsk-runtime-60fps-and-binary-strip",
+          "gsk-server-authoritative-pentest",
+          "gsk-monetize-export-liveops"
+        ]
+      },
+      "skip_skills": [
+        "gsk-desktop-companion-win32",
+        "gsk-solver-level-gen",
+        "gsk-even-pixel-and-palette",
+        "gsk-sprite-stacking-3d",
+        "gsk-batch-image-sheets",
+        "gsk-cutout-defringe-watermark"
+      ],
+      "default_dirs": [
+        "scenes",
+        "scripts/sim",
+        "scripts/core",
+        "scripts/services",
+        "scripts/view",
+        "scripts/view/ui",
+        "scripts/vfx",
+        "scripts/audio",
+        "shaders",
+        "data",
+        "data/locales",
+        "assets/ui",
+        "assets/ui/icons",
+        "assets/models",
+        "assets/textures",
+        "assets/audio/sfx",
+        "assets/audio/bgm",
+        "art/originals/3d",
+        "tests/sim",
+        "tests/ui",
+        "tests/pentest",
+        "qa",
+        "docs",
+        "docs/audit"
+      ],
+      "fast_track_docs": [
+        "docs/BRIEF_FAST_TRACK.md",
+        "docs/CONTRACT.md"
+      ]
+    },
+    "web_html5_casual": {
+      "id": "web_html5_casual",
+      "name": "Web HTML5 / Canvas2D / Three.js Instant Casual",
+      "engine": "web-html5-threejs",
+      "allow_abstract_assets": true,
+      "phases": {
+        "phase_1_design": [
+          "gsk-router",
+          "gsk-idea-teardown",
+          "gsk-systems-ledger-blueprint"
+        ],
+        "phase_2_core": [
+          "gsk-wave-orchestrator",
+          "gsk-engine-scaffold",
+          "gsk-headless-sim-core",
+          "gsk-atomic-save",
+          "gsk-responsive-ui-shell"
+        ],
+        "phase_3_gameplay": [
+          "gsk-solver-level-gen",
+          "gsk-bot-balance-arena",
+          "gsk-combat-economy-item-balancer"
+        ],
+        "phase_4_assets": [
+          "gsk-batch-image-sheets",
+          "gsk-cutout-defringe-watermark",
+          "gsk-spritesheet-ui-and-vfx",
+          "gsk-game-audio-sfx-bgm-voice"
+        ],
+        "phase_5_qa_polish": [
+          "gsk-safe-asset-binding",
+          "gsk-offscreen-visual-tap-qa",
+          "gsk-seven-layer-game-feel",
+          "gsk-qa-autofix-gate"
+        ],
+        "phase_6_opt_ship": [
+          "gsk-orphan-vram-and-audio-diet",
+          "gsk-runtime-60fps-and-binary-strip",
+          "gsk-i18n-a11y-ai-compliance",
+          "gsk-monetize-export-liveops"
+        ]
+      },
+      "skip_skills": [
+        "gsk-desktop-companion-win32",
+        "gsk-live-crucible-studio",
+        "gsk-even-pixel-and-palette",
+        "gsk-sprite-stacking-3d",
+        "gsk-ai-3d-mesh-gen",
+        "gsk-blender-retopo-normal-bake",
+        "gsk-3d-rig-and-motion",
+        "gsk-frustum-culling-pruner",
+        "gsk-pck-encrypt-and-gdmaim",
+        "gsk-server-authoritative-pentest",
+        "gsk-ad-trailer-director-qc",
+        "gsk-ad-vault-multiplatform-pub",
+        "gsk-community-seeding-and-mod"
+      ],
+      "default_dirs": [
+        "src/sim",
+        "src/core",
+        "src/services",
+        "src/view",
+        "src/view/ui",
+        "src/vfx",
+        "src/audio",
+        "data",
+        "data/locales",
+        "assets/ui",
+        "assets/sprites",
+        "assets/audio",
+        "art/originals",
+        "tests",
+        "qa",
+        "docs"
+      ],
+      "fast_track_docs": [
+        "docs/BRIEF_FAST_TRACK.md",
+        "docs/CONTRACT.md"
+      ]
+    }
+  }
+}

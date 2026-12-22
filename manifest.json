@@ -1,12 +1,12 @@
 {
   "name": "games-academy",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "prefix": "gsk-",
   "primary_engines": ["godot-4.8", "web-html5-threejs"],
   "optional_engines": ["unity"],
   "entry_skill": "gsk-router",
-  "skill_count": 40,
+  "skill_count": 41,
   "chapter_count": 11,
   "chapters": [
     {
@@ -82,7 +82,8 @@
         "gsk-safe-asset-binding",
         "gsk-offscreen-visual-tap-qa",
         "gsk-blind-playtest-and-soak",
-        "gsk-seven-layer-game-feel"
+        "gsk-seven-layer-game-feel",
+        "gsk-qa-autofix-gate"
       ]
     },
     {
@@ -144,6 +145,10 @@
     "adapters/work_suite.example.json"
   ],
   "scripts": [
+    "scripts/gsk_init.py",
+    "scripts/wave_gate.py",
+    "scripts/qa_pipeline.py",
+    "scripts/export_smoke_verify.py",
     "scripts/pixel_forge.py",
     "scripts/views_align_4x4.py",
     "scripts/dsp_ogg_synth.py",
@@ -154,6 +159,8 @@
     "scripts/i18n_lexicon_linter.py",
     "scripts/ui_and_actor_asset_audit.py",
     "scripts/godot_headless_harness/check_scripts.gd",
+    "scripts/godot_headless_harness/check_data_contracts.gd",
+    "scripts/godot_headless_harness/soak_runner.gd",
     "scripts/godot_headless_harness/offscreen_shots.gd",
     "scripts/godot_headless_harness/perf_probe.gd",
     "scripts/godot_headless_harness/cull_offscreen_3d.gd",
@@ -161,6 +168,7 @@
   ],
   "templates": [
     "templates/GDD.template.md",
+    "templates/BRIEF_FAST_TRACK.template.md",
     "templates/SYSTEMS.template.md",
     "templates/ART_BIBLE.template.md",
     "templates/BALANCE_LEDGER.template.md",

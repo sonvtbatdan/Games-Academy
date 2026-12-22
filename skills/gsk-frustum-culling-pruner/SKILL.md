@@ -117,14 +117,14 @@ new_overrides = {remap[k]: v for k, v in overrides.items() if k in remap}
 # 1. Confirm pruned scenes load with 0 missing resource errors
 godot --headless --path . --quit-after 3
 
-# 2. Capture post-cull visual regression screenshots across desktop 16:9 and mobile 9:16
-godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
+# 2. Capture post-cull visual regression screenshots safely off-screen (secondary monitor or -16000,-16000, always_on_top=false)
+godot --path . --position -16000,-16000 --no-focus --audio-driver Dummy \
   --script scripts/godot_headless_harness/offscreen_shots.gd -- \
   --scene=res://scenes/arena_3d.tscn --out=qa/shots/post_cull \
   --viewports=desktop_16x9:1280x720,mobile_9x16:390x844,tablet_4x3:1024x768
 
-# 3. Re-measure draw calls, primitives, and FPS via perf_probe.gd
-godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
+# 3. Re-measure draw calls, primitives, and FPS safely off-screen via perf_probe.gd
+godot --path . --position -16000,-16000 --no-focus --audio-driver Dummy \
   --script scripts/godot_headless_harness/perf_probe.gd -- \
   --scenes=arena:res://scenes/arena_3d.tscn --out=qa/perf_post_cull.json
 ```

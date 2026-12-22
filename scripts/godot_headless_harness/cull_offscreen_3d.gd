@@ -39,8 +39,25 @@ var _cfg := {
 
 
 func _initialize() -> void:
+	_configure_safe_offscreen_window()
 	_parse_args()
 	call_deferred("_run_cull_analysis")
+
+
+func _configure_safe_offscreen_window() -> void:
+	if DisplayServer.get_name().to_lower() == "headless":
+		return
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_ALWAYS_ON_TOP, false)
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	var screen_count := DisplayServer.get_screen_count()
+	var primary := DisplayServer.get_primary_screen()
+	if screen_count >= 2:
+		for s in range(screen_count):
+			if s != primary:
+				var pos := DisplayServer.screen_get_position(s)
+				DisplayServer.window_set_position(pos + Vector2i(32, 32))
+				return
+	DisplayServer.window_set_position(Vector2i(-16000, -16000))
 
 
 func _parse_args() -> void:
@@ -282,4 +299,4 @@ func _run_cull_analysis() -> void:
 
 func _emit_and_quit(report: Dictionary) -> void:
 	print(JSON.stringify(report))
-	quit(0)
+	quit(0 if bool(report.get("ok", false)) else 1)

@@ -109,14 +109,14 @@ npx --yes @gltf-transform/cli etc1s tmp_4.glb assets/models/out_ktx2.glb
 # 1. Compare total .glb bytes before (art/originals/3d) vs after (assets/models)
 python -c "import pathlib, json; orig=sum(p.stat().st_size for p in pathlib.Path('art/originals/3d').rglob('*.glb')) if pathlib.Path('art/originals/3d').exists() else 0; opt=sum(p.stat().st_size for p in pathlib.Path('assets/models').rglob('*.glb')) if pathlib.Path('assets/models').exists() else 0; pct=round((1-opt/orig)*100,1) if orig else 0; print(json.dumps({'orig_mb': round(orig/1048576,2), 'packed_mb': round(opt/1048576,2), 'saved_pct': pct}))"
 
-# 2. Re-import packed .glb files and verify 0 importer errors + draw calls <= mobile cap (100)
+# 2. Re-import packed .glb files and verify 0 importer errors + draw calls <= mobile cap (100) safely off-screen (secondary monitor or -16000,-16000, always_on_top=false)
 godot --headless --path . --import --quit
-godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
+godot --path . --position -16000,-16000 --no-focus --audio-driver Dummy \
   --script scripts/godot_headless_harness/perf_probe.gd -- \
   --scenes=arena:res://scenes/arena_3d.tscn --max-draw-calls=100 --out=qa/perf_after_3d_pack.json
 
-# 3. Capture visual verification shots to confirm intact rigging, UVs, and LOD silhouettes
-godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
+# 3. Capture visual verification shots safely off-screen to confirm intact rigging, UVs, and LOD silhouettes
+godot --path . --position -16000,-16000 --no-focus --audio-driver Dummy \
   --script scripts/godot_headless_harness/offscreen_shots.gd -- \
   --scene=res://scenes/arena_3d.tscn --out=qa/shots/after_3d_pack
 ```

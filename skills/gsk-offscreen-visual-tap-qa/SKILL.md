@@ -34,22 +34,22 @@ Resolve the active Godot binary first:
 python adapters/detect_env.py --capability godot --json
 ```
 
-- **Tier A (Local Studio Work Suite):** Runs the local studio `godot_console` binary from `adapters/detect_env.py --json` with offscreen window placement (`--position 6000,0 --no-focus --audio-driver Dummy`) executing `scripts/godot_headless_harness/offscreen_shots.gd`, then inspects generated PNGs directly via multimodal vision.
+- **Tier A (Local Studio Work Suite):** Runs the local studio `godot_console` binary from `adapters/detect_env.py --json` with safe off-screen placement (secondary monitor or `--position -16000,-16000 --no-focus --audio-driver Dummy`, `always_on_top = false`) executing `scripts/godot_headless_harness/offscreen_shots.gd`, then inspects generated PNGs directly via multimodal vision.
 - **Tier B (Standard CLI / Open Toolchain):** Runs `godot` / `godot4` on `PATH` (or `xvfb-run` on headless Linux CI) with the exact same `offscreen_shots.gd` harness and parses `qa/shots/offscreen_shots_report.json` in CI gates.
 - **Tier C (Zero-Dependency / Web HTML5 Fallback):** For HTML5/Canvas/Three.js builds, runs headless Playwright/Chromium at `1280x720` and `390x844` with `localStorage` mocked in-memory, dispatching real pointer coordinates to DOM/Canvas bounds and capturing PNGs to `qa/shots/`.
 
 ## Step-by-Step Procedure
 
 ### 1. Launch Offscreen Without Stealing Focus or Touching Saves
-1. Never launch interactive QA windows on the user's primary monitor or with active audio output. Always pass:
-   - `--position 6000,0` (places the rendering surface off-monitor while keeping GPU/GLES rendering active so `Viewport.get_texture().get_image()` produces real frames).
-   - `--no-focus` (prevents stealing keyboard/mouse focus from the user).
-   - `--audio-driver Dummy` (eliminates audio noise and device contention).
+1. Never launch interactive QA windows on the user's primary monitor or with active audio output. Always enforce safe off-screen placement:
+   - Push to a **secondary monitor** (`--screen <non_primary>`) when available, OR use safe off-screen coordinates `--position -16000,-16000` (keeps GPU/GLES rendering active so `Viewport.get_texture().get_image()` produces real frames without risking landing on wide multi-monitor desktops).
+   - Disable `always_on_top = false` on all windows/subwindows/tooltips and pass `--no-focus` (prevents stealing keyboard/mouse focus or covering user apps).
+   - Pass `--audio-driver Dummy` (eliminates audio noise and device contention).
 2. Ensure every Save/Progression autoload exposes a `persist: bool` property (or `set_persist(false)` method). `offscreen_shots.gd` automatically sets `persist = false` on all root autoloads before instantiating the test scene.
 3. Run the harness across both landscape desktop and portrait mobile aspect ratios:
 
 ```bash
-godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
+godot --path . --position -16000,-16000 --no-focus --audio-driver Dummy \
   --script scripts/godot_headless_harness/offscreen_shots.gd -- \
   --scene=res://scenes/main.tscn \
   --out=qa/shots \
@@ -94,7 +94,7 @@ godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
       "severity": "P1",
       "category": "clipping",
       "detail": "GoldCounterLabel overflows right margin by 14px at 390x844.",
-      "fix_file": "scripts/ui/hud_top_bar.gd",
+      "fix_file": "scripts/view/ui/hud_top_bar.gd",
       "verified_after_recapture": false
     }
   ]
@@ -106,8 +106,8 @@ godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
 ## Verification Gate
 
 ```bash
-# Re-run the offscreen visual & tap harness after final fixes
-godot --path . --position 6000,0 --no-focus --audio-driver Dummy \
+# Re-run the offscreen visual & tap harness after final fixes (safe off-screen, always_on_top=false)
+godot --path . --position -16000,-16000 --no-focus --audio-driver Dummy \
   --script scripts/godot_headless_harness/offscreen_shots.gd -- \
   --scene=res://scenes/main.tscn \
   --out=qa/shots \
@@ -127,7 +127,7 @@ python -c "import json, pathlib, sys; r=json.loads(pathlib.Path('qa/shots/offscr
 
 ## Safety Guardrails
 
-- **Never use `--headless` when capturing GPU screenshots:** Godot's headless dummy renderer produces empty viewport textures. Use `--position 6000,0 --no-focus --audio-driver Dummy` instead.
+- **Never use `--headless` when capturing GPU screenshots:** Godot's headless dummy renderer produces empty viewport textures. Route the GPU window to a secondary monitor or `--position -16000,-16000 --no-focus --audio-driver Dummy` (with `always_on_top = false`) instead.
 - **Never close a running user Godot Editor:** Only terminate the specific child PID spawned by the test command if a timeout triggers.
 - **Always enforce `persist = false`:** Automated UI clicks must never overwrite the player's real save slots or settings.
 
@@ -137,6 +137,6 @@ python -c "import json, pathlib, sys; r=json.loads(pathlib.Path('qa/shots/offscr
 |---|---|---|---|
 | 2025-11 | Calling `button.emit_signal("pressed")` passed unit tests while real players could not click the button due to a full-screen `ColorRect` with `MOUSE_FILTER_STOP`. | Always test UI flows with real screen-coordinate pointer events (`Input.parse_input_event`). | `offscreen_shots.gd` taps `get_global_rect().get_center()` and captures post-tap state. |
 | 2025-12 | Code-built `Control` container omitted `set_anchors_and_offsets_preset`, collapsing to `0x0` on mobile `9:16`. | Audit every visible `Control` rect across both `1280x720` and `390x844` viewports. | `offscreen_shots.gd` fails `"ok"` whenever `zero_size_controls` is non-empty. |
-| 2026-01 | Running `--headless` produced blank `0x0` images during screenshot QA. | Capture real rendered frames off-monitor with `--position 6000,0 --no-focus --audio-driver Dummy`. | Harness flags `"empty_image_headless_renderer"` and JSON verification asserts PNG size `> 0`. |
+| 2026-01 | Running `--headless` produced blank `0x0` images during screenshot QA. | Capture real rendered frames safely off-screen (secondary monitor or `--position -16000,-16000 --no-focus --audio-driver Dummy`, `always_on_top=false`). | Harness flags `"empty_image_headless_renderer"` and JSON verification asserts PNG size `> 0`. |
 | 2026-02 | Automated QA clicks reset the developer's campaign save progress. | Set `persist = false` on all Save autoloads before loading the target scene. | `_disable_persistence()` executes on startup in `offscreen_shots.gd`. |
 | 2026-04 | QA screenshot script called `main.start_level()` directly and unit tests called `Sim.slide()`, hiding a P0 bug where `MOUSE_FILTER_STOP` on `MarginContainer`/`VBoxContainer` blocked 100% of mouse/touch moves while arrow keys worked. | Audit `pointer_eating_containers == []`, assert SHA-256 visual frame change after every `root.push_input()` tap/click/swipe, and require a pure-pointer E2E level clear test (`tests/test_e2e_input.gd`). | Upgraded `offscreen_shots.gd` + `ui_and_actor_asset_audit.py` + `tests/test_e2e_input.gd`. |

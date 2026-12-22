@@ -2,12 +2,9 @@
 name: gsk-i18n-a11y-ai-compliance
 chapter: "09_localization_a11y_legal"
 description: >-
-  Prepares games for global commercial launch by enforcing decoupled
-  localization keys, automated i18n and brand lexicon linting, Vietnamese and
-  CJK glyph coverage, WCAG accessibility and 1-thumb mobile ergonomics, and
-  AI/third-party asset provenance plus regional license compliance (EU/UK/KR).
-  Activates before store submission or regional expansion. Does not handle
-  store ASO copy or binary export signing (see gsk-monetize-export-liveops).
+  Prepares global launches via decoupled data/locales/*.json keys, lexicon
+  linting, Vietnamese/CJK glyph checks, WCAG/1-thumb a11y, and
+  assets/asset_manifest.json regional license gates.
 ---
 
 # Global Localization (I18n), Accessibility (A11y) & AI Legal Compliance
@@ -16,9 +13,9 @@ description: >-
 
 - **Chapter:** `09_localization_a11y_legal`
 - **Upstream Prerequisites:**
-  - Feature-complete UI, HUD, tutorial, and narrative strings externalized into `locales/*.json` (zero hardcoded display text in gameplay scripts).
-  - Canonical brand lexicon (`docs/lexicon.json`) listing approved lore terminology and forbidden off-theme terms.
-  - Asset provenance ledger (`assets/manifest.json`) tracking generator, license, and `blocked_regions` for every shipped asset.
+  - Feature-complete UI, HUD, tutorial, and narrative strings externalized into `data/locales/*.json` (zero hardcoded display text in gameplay scripts).
+  - Canonical brand lexicon (`data/lexicon.json`) listing approved lore terminology and forbidden off-theme terms.
+  - Asset provenance ledger (`assets/asset_manifest.json`) tracking generator, license, and `blocked_regions` for every shipped asset.
 - **Mandatory Outputs (Gate Artifacts):**
   - Clean `scripts/i18n_lexicon_linter.py` pass (`0` missing/orphan keys, `0` placeholder mismatches, `0` expansion overflows, `0` forbidden terms).
   - Verified font fallback stack covering Vietnamese stacked diacritics and CJK glyphs with zero tofu boxes (`□`).
@@ -47,7 +44,7 @@ Never couple gameplay state, save data, or telemetry to translated UI strings:
 - Format numbers, currency symbols, dates, and plurals through locale-aware helpers rather than hardcoded English `"s"` suffixes.
 
 ### 2. Run the Automated I18n & Lexicon Linter
-Define canonical forbidden terms in `docs/lexicon.json` and run the stdlib linter against every locale file on each commit and pre-release gate:
+Define canonical forbidden terms in `data/lexicon.json` and run the stdlib linter against every locale file in `data/locales/` on each commit and pre-release gate:
 
 ```json
 {
@@ -57,14 +54,14 @@ Define canonical forbidden terms in `docs/lexicon.json` and run the stdlib linte
 ```
 
 ```bash
-python scripts/i18n_lexicon_linter.py --locales-dir locales --lexicon docs/lexicon.json --max-ratio 1.4 --json
+python "$GSK_ACADEMY_ROOT/scripts/i18n_lexicon_linter.py" --locales-dir data/locales --lexicon data/lexicon.json --max-ratio 1.4 --json
 ```
 
 Fix all four error classes until `"error_count": 0`:
-- **Locale Key Parity:** Every target locale (`vi.json`, `ja.json`, `de.json`, etc.) must contain the exact key set of the base locale (`en.json`)—zero missing keys and zero orphan keys.
+- **Locale Key Parity:** Every target locale (`data/locales/vi.json`, `ja.json`, `de.json`, etc.) must contain the exact key set of the base locale (`data/locales/en.json`)—zero missing keys and zero orphan keys.
 - **`{placeholder}` Integrity:** Every `{token}` in the base string must match identically in every translation so runtime formatting never throws errors or leaks literal `{count}` text.
 - **UI Expansion Ratio (`<= 1.4x`):** Catch verbose translations (especially German, French, and Vietnamese) that clip buttons or HUD labels; tighten copy or enable auto-wrap/shrink containers.
-- **Forbidden Off-Theme Terms:** Reject leftover `TODO`/`TBD` placeholders, external trademark names, or lore-breaking slang defined in `docs/lexicon.json`.
+- **Forbidden Off-Theme Terms:** Reject leftover `TODO`/`TBD` placeholders, external trademark names, or lore-breaking slang defined in `data/lexicon.json`.
 
 ### 3. Vietnamese & CJK Font / Glyph Coverage Verification
 - Audit every primary UI font and pixel/bitmap font for complete coverage of **Vietnamese stacked diacritics** (`ă, â, đ, ê, ô, ơ, ư` combined with all 5 tone marks such as `ệ, ử, ẫ, ợ, ắ, ồ`) plus CJK Unified Ideographs, Kana, and Hangul when shipping in East Asia.
@@ -85,7 +82,7 @@ Verify every UI screen and gameplay loop against this commercial accessibility b
 
 ### 5. AI / Asset Provenance & Regional License Gate (`EU`, `UK`, `KR`)
 Protect store accounts from DMCA claims, territorial license breaches, and AI-disclosure rejections:
-1. Maintain `assets/manifest.json` recording every shipped asset's provenance and regional rights:
+1. Maintain `assets/asset_manifest.json` recording every shipped asset's provenance and regional rights:
 
 ```json
 {
@@ -117,7 +114,7 @@ python scripts/build_hygiene_audit.py --root build/release --target-regions US,E
 
 4. **Ship Complete Legal Deliverables:**
    - Generate `THIRD_PARTY_NOTICES.md` (and link an in-game Credits/Licenses modal) attributing Godot Engine (MIT), OFL fonts, CC0/commercial audio packs, shaders, and plugins.
-   - Prepare truthful **Store AI Content Disclosures** (e.g., Steam AI disclosure form) directly reconciled against `assets/manifest.json`.
+   - Prepare truthful **Store AI Content Disclosures** (e.g., Steam AI disclosure form) directly reconciled against `assets/asset_manifest.json`.
    - Implement a compliant **Privacy Policy & GDPR/COPPA Flow**:
      - Neutral age gate when targeting mixed/general audiences.
      - Opt-in consent (UMP/GDPR) before personalized ads or telemetry in EEA/UK.
@@ -131,8 +128,8 @@ python scripts/build_hygiene_audit.py --root build/release --target-regions US,E
 
 ## Verification Gate
 
-1. `python scripts/i18n_lexicon_linter.py --locales-dir locales --lexicon docs/lexicon.json --max-ratio 1.4 --json` exits `0` with `"error_count": 0`.
-2. `python scripts/build_hygiene_audit.py --root <build_dir> --target-regions <launch_regions> --json` exits `0` with `0` regional license conflicts.
+1. `python "$GSK_ACADEMY_ROOT/scripts/i18n_lexicon_linter.py" --locales-dir data/locales --lexicon data/lexicon.json --max-ratio 1.4 --json` exits `0` with `"error_count": 0`.
+2. `python "$GSK_ACADEMY_ROOT/scripts/build_hygiene_audit.py" --root <build_dir> --target-regions <launch_regions> --json` exits `0` with `0` regional license conflicts.
 3. Visual screenshot spot-check across `en`, `vi`, and any targeted CJK locale confirms `0` tofu glyphs (`□`), `0` clipped diacritics, `0` button overflows, and `>= 4.5:1` text contrast.
 4. `THIRD_PARTY_NOTICES.md`, Store AI Disclosure text, and Privacy Policy / GDPR-COPPA consent screen are present and functional in the release candidate.
 
@@ -141,6 +138,6 @@ python scripts/build_hygiene_audit.py --root build/release --target-regions US,E
 | Date | Failure Mode Observed | Prevention Rule | Enforcing Mechanism |
 |---|---|---|---|
 | Baseline | Translator renamed `{count}` to `{so_luong}` in Vietnamese JSON, crashing the HUD formatter at runtime. | Enforce exact `{placeholder}` token parity across every locale before merging or exporting. | `scripts/i18n_lexicon_linter.py` |
-| Baseline | Shipping a region-restricted AI 3D mesh in a global Steam/Play release violated EU/UK/KR license terms. | Track `blocked_regions` in `assets/manifest.json` and fail builds when target regions overlap; use MIT `TRELLIS`/CC0 for global titles. | `scripts/build_hygiene_audit.py --target-regions` |
+| Baseline | Shipping a region-restricted AI 3D mesh in a global Steam/Play release violated EU/UK/KR license terms. | Track `blocked_regions` in `assets/asset_manifest.json` and fail builds when target regions overlap; use MIT `TRELLIS`/CC0 for global titles. | `scripts/build_hygiene_audit.py --target-regions` |
 | Baseline | Pixel font lacked stacked Vietnamese glyphs (`ệ`, `ử`), displaying empty boxes across tutorial prompts. | Run a Vietnamese + CJK glyph coverage audit and configure `FontFile` fallbacks with vertical spacing padding early. | Step 3 glyph stress test |
 | Baseline | Color-only puzzle tiles were indistinguishable for deuteranopia players, driving immediate 1-star reviews. | Pair every color-coded gameplay element with a distinct shape, icon, or pattern overlay by default. | Step 4 A11y gate |
