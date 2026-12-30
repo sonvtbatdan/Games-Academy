@@ -4,11 +4,13 @@ chapter: "00_orchestration"
 description: >-
   Master entry-point and Fast-Dispatch router for Games Academy (41 gsk-*
   skills). Activate for any game development task: creating a new game,
-  building 2D/2.5D/3D game assets (vector-to-ImageSet concept, Meshy/Hunyuan3D
-  mesh gen, Blender retopo/normal bake, AnyRig auto-rigging/animation, audio),
-  gameplay/balance, QA, 60 FPS optimization, or export. Probes 3-Tier env,
-  selects 1 of 5 profiles, enforces <= 5 skills/phase, and runs Fast-Track or
-  Full pipelines.
+  classifying game assets on intake (2D, 2.5D, 3D character/prop/env, UI, VFX,
+  audio), building 2D/2.5D/3D game assets (vector-to-ImageSet concept,
+  Meshy/Hunyuan3D mesh gen, Blender retopo/normal bake, AnyRig auto-rigging/
+  animation, audio), gameplay/balance, QA, 60 FPS optimization, or export.
+  Probes 3-Tier env, selects 1 of 5 profiles, runs Asset Triage &
+  Classification, enforces <= 5 skills/phase, and runs Fast-Track or Full
+  pipelines.
 ---
 
 # Games Academy Master Router (`gsk-router`)
@@ -24,6 +26,7 @@ description: >-
 - **Verified Outputs:**
   - Initialized workspace via `python "$GSK_ACADEMY_ROOT/scripts/gsk_init.py"` (or audited existing repo)
   - `project_charter.json` locking profile ID, mode (`fast_track` vs `full`), tier summary, active phase, `active_skills` (`<= 5` per phase, `1–2` per worker), and `optional_skills_skipped`
+  - `assets/asset_manifest.json` locking the **Asset Triage & Classification** ledger (every planned asset tagged by category `3d_character` / `3d_prop` / `3d_environment` / `25d_stack` / `2d_character` / `2d_environment` / `ui_2d` / `vfx` / `audio` and routed to its exact Chapter 04 pipeline)
 - **Exit Gate:**
   - `detect_env.py --json` returns `"ok": true` across all 16 capabilities
   - `project_charter.json` locks profile ID, active phase, and `1 <= len(active_skills) <= 5`
@@ -74,6 +77,26 @@ python "$GSK_ACADEMY_ROOT/scripts/gsk_init.py" \
 ```
 
 For an `existing_repo`, audit existing artifacts (`docs/`, `project.godot`, `data/*.json`, `assets/asset_manifest.json`, `qa/`) and resume at the earliest unsatisfied gate without redoing passed chapters.
+
+### 1B. Mandatory Asset Triage & Classification (`assets/asset_manifest.json`)
+
+Immediately after selecting the profile and scaffolding the workspace (both Fast-Track and Full modes), classify **every** asset required by the new game into `assets/asset_manifest.json` before entering production. Never assume a single profile covers every asset type (for example, a 3D game still requires `ui_2d`, `vfx`, and `audio`, and a 2D/2.5D game may include a hybrid `3d_character` hero):
+
+| Category | Dimension / Role | Chapter 04 Production Pipeline |
+|---|---|---|
+| `3d_character` | 3D Hero, Enemy, Boss, NPC, Creature, Mech *(animated)* | **Full 3-Stage 3D Pipeline:** Stage 1 `gsk-ai-3d-mesh-gen` (Vector→ImageSet concept → Draft `Hunyuan3D-2.1` or Production `Meshy` Game Asset / MIT `TRELLIS`) → Stage 2 `gsk-blender-retopo-normal-bake` (`<= 6k tris`, UV/Normal/AO, `Z=0`) → Stage 3 `gsk-3d-rig-and-motion` (`AnyRig` CLI / Blender Rigify by archetype: `humanoid`/`quadruped`/`winged_monster`/`robot`) |
+| `3d_prop` | 3D Weapon, Pickup, Obstacle, Interactive Prop *(static)* | **2-Stage 3D Pipeline:** Stage 1 `gsk-ai-3d-mesh-gen` → Stage 2 `gsk-blender-retopo-normal-bake` (`<= 4k tris`, `COL_` collider) *(skip Stage 3 unless articulated)* |
+| `3d_environment` | 3D Modular Wall, Floor, Tile, Pillar, Diorama Kit | **2-Stage Modular 3D Pipeline:** Stage 1 `gsk-ai-3d-mesh-gen` → Stage 2 `gsk-blender-retopo-normal-bake` (`0.5m/1m` grid snap + `COL_`) → Ch.06 `gsk-3d-reuse-lod-and-gltf-pack` |
+| `25d_stack` | 2.5D Sprite-Stacking / Isometric Multi-Slice Objects | `gsk-batch-image-sheets` → `gsk-cutout-defringe-watermark` → `gsk-sprite-stacking-3d` |
+| `2d_character` | 2D Animated Hero, Enemy, NPC (`>= 24` frames / `>= 4` clips) | `gsk-batch-image-sheets` → `gsk-cutout-defringe-watermark` → (`gsk-even-pixel-and-palette` if pixel) → `gsk-spritesheet-ui-and-vfx` |
+| `2d_environment` | 2D Backgrounds, Parallax Strips, Tilesets, Static Props | `gsk-batch-image-sheets` → `gsk-cutout-defringe-watermark` → (`gsk-even-pixel-and-palette` if pixel) |
+| `ui_2d` | 9-Slice Buttons (4-state), Panels, HUD, Modals, Icons, Portraits | `gsk-batch-image-sheets` → `gsk-cutout-defringe-watermark` → `gsk-spritesheet-ui-and-vfx` *(always active, including on 3D games)* |
+| `vfx` | Particles, Hit/Impact, Aura, Trails, Shaders *(smooth falloff)* | `gsk-spritesheet-ui-and-vfx` + `gsk-seven-layer-game-feel` |
+| `audio` | SFX, BGM, UI Cues, Voice | `gsk-game-audio-sfx-bgm-voice` |
+
+**Hybrid Auto-Routing Rule:**
+- Every entry in `assets/asset_manifest.json` tagged `3d_character`, `3d_prop`, or `3d_environment` is automatically queued into the **3D Asset Pipeline** (`gsk-ai-3d-mesh-gen` → `gsk-blender-retopo-normal-bake` → `gsk-3d-rig-and-motion` for animated characters/creatures/mechs), even if the primary project profile is 2D/2.5D.
+- Conversely, `ui_2d` and `vfx` entries on a `3d_lowpoly_multi` project unlock `gsk-batch-image-sheets`, `gsk-cutout-defringe-watermark`, and `gsk-spritesheet-ui-and-vfx` on demand for the UI/VFX lane without exceeding `<= 5` skills per phase or `<= 2` skills per worker.
 
 ### 2. Enforce Progressive Disclosure (`<= 5` Skills/Phase, `1–2` Skills/Worker)
 

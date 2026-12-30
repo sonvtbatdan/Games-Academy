@@ -19,6 +19,7 @@
 - **Allow Abstract Assets:** `<true | false>`
 - **5-Color Palette:** Primary `#______` | Secondary `#______` | Accent `#______` | Danger `#______` | Dark BG `#______`
 - **Core 5 Audio Cues (`assets/asset_manifest.json`):** `sfx_move`, `sfx_hit`, `sfx_win`, `sfx_fail`, `bgm_loop`
+- **Asset Classification (`assets/asset_manifest.json`):** Tag every planned asset by category (`3d_character`, `3d_prop`, `3d_environment`, `25d_stack`, `2d_character`, `2d_environment`, `ui_2d`, `vfx`, `audio`). All `3d_*` assets route automatically to the 3D pipeline (`gsk-ai-3d-mesh-gen` -> `gsk-blender-retopo-normal-bake` -> `gsk-3d-rig-and-motion` for animated actors).
 
 ## 4. Core Tunable Numbers (`data/config.json`)
 | Key | Initial Value | Min–Max Safe Range | Effect |

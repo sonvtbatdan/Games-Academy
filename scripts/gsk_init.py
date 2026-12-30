@@ -242,13 +242,140 @@ def _render_agents_md(title: str, profile: str, fast_track: bool) -> str:
         f"- **Profile:** `{profile}` ({mode_label})\n"
         "- **Games Academy Root:** see `.gsk_root` in this directory.\n"
         "- **Project Charter:** `docs/project_charter.json`\n"
+        "- **Asset Classification:** `assets/asset_manifest.json`\n"
         "- **Ownership Contract:** `docs/CONTRACT.md`\n\n"
         "## Mandatory Rules\n"
         "1. Respect disjoint write ownership in `docs/CONTRACT.md`; verify every wave with `wave_gate.py`.\n"
-        "2. Keep simulation deterministic and headless under `scripts/sim/`; keep UI/presentation in `scripts/view/`.\n"
-        "3. Never open test/QA windows on the primary monitor; always run headless or off-screen (`--position -16000,-16000 --no-focus --audio-driver Dummy`).\n"
-        "4. Run `qa_pipeline.py` before declaring any wave or release complete.\n"
+        "2. Classify every asset in `assets/asset_manifest.json` on intake; route all `3d_*` assets through the 3D pipeline (`gsk-ai-3d-mesh-gen` -> `gsk-blender-retopo-normal-bake` -> `gsk-3d-rig-and-motion` for `3d_character`).\n"
+        "3. Keep simulation deterministic and headless under `scripts/sim/`; keep UI/presentation in `scripts/view/`.\n"
+        "4. Never open test/QA windows on the primary monitor; always run headless or off-screen (`--position -16000,-16000 --no-focus --audio-driver Dummy`).\n"
+        "5. Run `qa_pipeline.py` before declaring any wave or release complete.\n"
     )
+
+
+ASSET_PIPELINE_ROUTES: Dict[str, List[str]] = {
+    "3d_character": [
+        "gsk-ai-3d-mesh-gen",
+        "gsk-blender-retopo-normal-bake",
+        "gsk-3d-rig-and-motion",
+    ],
+    "3d_prop": [
+        "gsk-ai-3d-mesh-gen",
+        "gsk-blender-retopo-normal-bake",
+    ],
+    "3d_environment": [
+        "gsk-ai-3d-mesh-gen",
+        "gsk-blender-retopo-normal-bake",
+        "gsk-3d-reuse-lod-and-gltf-pack",
+    ],
+    "25d_stack": [
+        "gsk-batch-image-sheets",
+        "gsk-cutout-defringe-watermark",
+        "gsk-sprite-stacking-3d",
+    ],
+    "2d_character": [
+        "gsk-batch-image-sheets",
+        "gsk-cutout-defringe-watermark",
+        "gsk-spritesheet-ui-and-vfx",
+    ],
+    "2d_environment": [
+        "gsk-batch-image-sheets",
+        "gsk-cutout-defringe-watermark",
+    ],
+    "ui_2d": [
+        "gsk-batch-image-sheets",
+        "gsk-cutout-defringe-watermark",
+        "gsk-spritesheet-ui-and-vfx",
+    ],
+    "vfx": [
+        "gsk-spritesheet-ui-and-vfx",
+        "gsk-seven-layer-game-feel",
+    ],
+    "audio": [
+        "gsk-game-audio-sfx-bgm-voice",
+    ],
+}
+
+
+def _render_asset_manifest(title: str, profile: str, profile_cfg: Dict[str, Any]) -> Dict[str, Any]:
+    actor_mode = str(profile_cfg.get("actor_mode", "abstract")).lower()
+    starter_assets: List[Dict[str, Any]] = []
+    if profile == "3d_lowpoly_multi" or actor_mode == "rigged_3d":
+        starter_assets.extend([
+            {
+                "id": "hero_main",
+                "category": "3d_character",
+                "dimension": "3d",
+                "rig_archetype": "humanoid",
+                "clips": ["idle", "walk", "run", "hit", "victory"],
+                "poly_budget": 6000,
+                "status": "planned",
+                "pipeline": list(ASSET_PIPELINE_ROUTES["3d_character"]),
+            },
+            {
+                "id": "env_modular_kit",
+                "category": "3d_environment",
+                "dimension": "3d",
+                "modular_grid_m": 1.0,
+                "collision": "COL_",
+                "status": "planned",
+                "pipeline": list(ASSET_PIPELINE_ROUTES["3d_environment"]),
+            },
+        ])
+    elif profile == "25d_sprite_stack":
+        starter_assets.append({
+            "id": "hero_main",
+            "category": "25d_stack",
+            "dimension": "2.5d",
+            "status": "planned",
+            "pipeline": list(ASSET_PIPELINE_ROUTES["25d_stack"]),
+        })
+    elif profile == "2d_pixel_action":
+        starter_assets.append({
+            "id": "hero_main",
+            "category": "2d_character",
+            "dimension": "2d",
+            "min_frames": 24,
+            "status": "planned",
+            "pipeline": [
+                "gsk-batch-image-sheets",
+                "gsk-cutout-defringe-watermark",
+                "gsk-even-pixel-and-palette",
+                "gsk-spritesheet-ui-and-vfx",
+            ],
+        })
+    starter_assets.extend([
+        {
+            "id": "ui_core_skin",
+            "category": "ui_2d",
+            "dimension": "2d",
+            "spec": "9-slice 4-state buttons + panels + >=4 icons",
+            "status": "planned",
+            "pipeline": list(ASSET_PIPELINE_ROUTES["ui_2d"]),
+        },
+        {
+            "id": "vfx_core_pack",
+            "category": "vfx",
+            "dimension": "vfx",
+            "status": "planned",
+            "pipeline": list(ASSET_PIPELINE_ROUTES["vfx"]),
+        },
+        {
+            "id": "audio_core_pack",
+            "category": "audio",
+            "dimension": "audio",
+            "cues": ["sfx_move", "sfx_hit", "sfx_win", "sfx_fail", "bgm_loop"],
+            "status": "planned",
+            "pipeline": list(ASSET_PIPELINE_ROUTES["audio"]),
+        },
+    ])
+    return {
+        "schema_version": 2,
+        "title": title,
+        "profile": profile,
+        "pipeline_routes": ASSET_PIPELINE_ROUTES,
+        "assets": starter_assets,
+    }
 
 
 def init_project(
@@ -326,6 +453,11 @@ def init_project(
     charter_path.write_text(json.dumps(charter, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     created_files.append("docs/project_charter.json")
 
+    asset_manifest = _render_asset_manifest(title, profile, profile_cfg)
+    manifest_path = target_root / "assets" / "asset_manifest.json"
+    manifest_path.write_text(json.dumps(asset_manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    created_files.append("assets/asset_manifest.json")
+
     if fast_track:
         brief_path = target_root / "docs" / "BRIEF.md"
         brief_path.write_text(_render_fast_track_brief(title, profile, profile_cfg), encoding="utf-8")
@@ -396,6 +528,14 @@ def _self_test() -> int:
         assert (full_dir / "docs" / "GDD.md").is_file()
         assert (full_dir / "docs" / "SYSTEMS.md").is_file()
         assert not (full_dir / "docs" / "BRIEF.md").exists()
+        man_3d = json.loads((full_dir / "assets" / "asset_manifest.json").read_text(encoding="utf-8"))
+        assert man_3d["pipeline_routes"]["3d_character"] == [
+            "gsk-ai-3d-mesh-gen",
+            "gsk-blender-retopo-normal-bake",
+            "gsk-3d-rig-and-motion",
+        ]
+        cats_3d = {a["category"] for a in man_3d["assets"]}
+        assert {"3d_character", "3d_environment", "ui_2d", "vfx", "audio"}.issubset(cats_3d)
 
     print(json.dumps({"ok": True, "self_test": "PASS", "profiles_tested": ["2d_mobile_puzzle", "3d_lowpoly_multi"]}))
     return 0

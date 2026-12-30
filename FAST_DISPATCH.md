@@ -53,7 +53,7 @@
 
 ### Profile 4: `3d_lowpoly_multi` — 3D Low-Poly Action / Multiplayer Arena (Godot 4.8)
 - **Allow Abstract Assets:** `false` *(retopo `.glb`, rigged `Skeleton3D`, LOD1/LOD2 & MultiMesh mandatory)*
-- **Auto-Skip (6):** `gsk-desktop-companion-win32`, `gsk-solver-level-gen`, `gsk-even-pixel-and-palette`, `gsk-sprite-stacking-3d`, `gsk-batch-image-sheets`, `gsk-cutout-defringe-watermark`
+- **Auto-Skip (4):** `gsk-desktop-companion-win32`, `gsk-solver-level-gen`, `gsk-even-pixel-and-palette`, `gsk-sprite-stacking-3d` *(2D UI/concept skills remain available on demand for `ui_2d` and Vector→ImageSet 3D concepts)*
 
 | Phase | Active Skills (`<= 5`) |
 |---|---|

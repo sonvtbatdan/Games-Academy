@@ -314,9 +314,7 @@
         "gsk-desktop-companion-win32",
         "gsk-solver-level-gen",
         "gsk-even-pixel-and-palette",
-        "gsk-sprite-stacking-3d",
-        "gsk-batch-image-sheets",
-        "gsk-cutout-defringe-watermark"
+        "gsk-sprite-stacking-3d"
       ],
       "default_dirs": [
         "scenes",

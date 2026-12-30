@@ -27,3 +27,15 @@
 ## 5. Asset Provenance & Regional License Policy
 - **Target Distribution Regions:** `<Global (US, EU, UK, KR, JP, SEA)>`
 - **3D Gen Engine Policy:** If distributing in `EU`, `UK`, or `KR`, use MIT-licensed `TRELLIS`, Blender procedural, or CC0 (`blocked_regions` guard enforced).
+
+## 6. Asset Classification Matrix (`assets/asset_manifest.json`)
+Classify every asset needed by the game before Chapter 04 production. All `3d_*` items route directly into the 3D Asset Pipeline (`gsk-ai-3d-mesh-gen` -> `gsk-blender-retopo-normal-bake` -> `gsk-3d-rig-and-motion` for animated characters/creatures/mechs).
+
+| Asset ID | Category | Dimension | Rig Archetype / Format | Budget / Spec | Target Pipeline |
+|---|---|---|---|---|---|
+| `hero_main` | `3d_character` / `2d_character` | `3D` / `2D` | `humanoid` / `24f atlas` | `<= 6k tris` / `64x64` | `gsk-ai-3d-mesh-gen -> gsk-blender-retopo-normal-bake -> gsk-3d-rig-and-motion` |
+| `prop_crate` | `3d_prop` / `2d_environment` | `3D` / `2D` | `static` | `<= 4k tris, COL_` | `gsk-ai-3d-mesh-gen -> gsk-blender-retopo-normal-bake` |
+| `env_wall_kit` | `3d_environment` / `2d_environment` | `3D` / `2D` | `modular 1m grid` | `COL_, MultiMesh` | `gsk-ai-3d-mesh-gen -> gsk-blender-retopo-normal-bake -> gsk-3d-reuse-lod-and-gltf-pack` |
+| `ui_hud_pack` | `ui_2d` | `2D` | `9-slice + icons` | `4-state buttons, >=4 icons` | `gsk-batch-image-sheets -> gsk-cutout-defringe-watermark -> gsk-spritesheet-ui-and-vfx` |
+| `vfx_hit_pack` | `vfx` | `2D/Shader` | `smooth falloff` | `0 hard bands` | `gsk-spritesheet-ui-and-vfx -> gsk-seven-layer-game-feel` |
+| `sfx_bgm_pack` | `audio` | `Audio` | `OGG/WAV LUFS` | `5+ SFX, 1+ BGM` | `gsk-game-audio-sfx-bgm-voice` |

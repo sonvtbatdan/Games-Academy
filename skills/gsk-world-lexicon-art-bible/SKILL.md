@@ -23,11 +23,13 @@ description: >-
   - Template: `templates/ART_BIBLE.template.md`
   - Environment probe output from `python adapters/detect_env.py --json`
 - **Verified Outputs:**
-  - `docs/ART_BIBLE.md` (locked visual pillar, camera math, texel/pixel rules, palette table, asset immutability contract, regional license policy)
+  - `docs/ART_BIBLE.md` (locked visual pillar, camera math, texel/pixel rules, palette table, asset classification matrix, asset immutability contract, regional license policy)
+  - `assets/asset_manifest.json` (classified asset inventory tagging every asset as `3d_character`, `3d_prop`, `3d_environment`, `25d_stack`, `2d_character`, `2d_environment`, `ui_2d`, `vfx`, or `audio` with its exact Chapter 04 pipeline and `rig_archetype` for 3D actors)
   - `data/palette.json` (32–51 canonical hex swatches grouped by semantic role)
   - `data/lexicon.json` (display-term mapping, tone rules, and linter-enforced `forbidden_terms`)
   - `data/asset_license_policy.json` (allowed generators, `blocked_regions` guard, provenance fields)
 - **Exit Gate:**
+  - `assets/asset_manifest.json` classifies all planned game assets by category and maps every `3d_*` entry to the 3D pipeline (`gsk-ai-3d-mesh-gen` -> `gsk-blender-retopo-normal-bake` -> `gsk-3d-rig-and-motion` for animated characters)
   - `data/palette.json` defines valid hex swatches within target budget (`32–51` for pixel/stylized 2D, or role-locked PBR ramps for 3D)
   - `data/lexicon.json` separates internal code keys from player display terms and contains a non-empty `forbidden_terms` array
   - Regional AI/IP license policy matches `requirements.json` `distribution_regions` with zero unresolved `EU`/`UK`/`KR` conflicts
@@ -70,6 +72,24 @@ Never allow production milestones (Chapter 04–05) to ship static single-frame 
   - **2D Multi-Frame Sprite-Sheet Track (`2d_spritesheet_atlas`):** Uniform-cell packed atlas under `assets/atlases/<hero>.png` + `.json` with **`>= 24` distinct drawn pose frames across `>= 4` clips** (`idle >= 6f`, `move >= 6f`, `action/hit >= 6f`, `victory >= 6f`). Squashing a single static PNG with `scale` does NOT satisfy this contract.
 - **Production 9-Slice UI & Icon Contract:**
   - Declare the complete runtime UI skinning manifest under `assets/ui/` (4-state 9-slice button textures `normal`/`hover`/`pressed`/`disabled`, 9-slice card/HUD/modal/frame panels, pill badges) plus crisp illustrated icons under `assets/ui/icons/` (`>= 4` PNG/SVG icons). Code-drawn `StyleBoxFlat` is strictly temporary greybox / missing-texture fallback only.
+
+### 1C. Classify Every Game Asset into `assets/asset_manifest.json` (Intake Triage)
+
+Before generating a single image, mesh, or sound, populate `assets/asset_manifest.json` (scaffolded by `gsk_init.py`) so every asset has an explicit **category**, **dimension**, **pipeline**, and **budget**:
+
+- **3D Assets (`3d_character`, `3d_prop`, `3d_environment`) -> Routed directly to the 3D Asset Pipeline:**
+  - `3d_character`: requires `rig_archetype` (`humanoid` | `quadruped` | `winged_monster` | `robot`), `clips` (`>= 5` clips), `poly_budget <= 6000`, and pipeline `["gsk-ai-3d-mesh-gen", "gsk-blender-retopo-normal-bake", "gsk-3d-rig-and-motion"]`.
+  - `3d_prop`: requires `poly_budget <= 4000`, `collision: "COL_"`, and pipeline `["gsk-ai-3d-mesh-gen", "gsk-blender-retopo-normal-bake"]`.
+  - `3d_environment`: requires `modular_grid_m` (`0.5` or `1.0`), `collision: "COL_"`, and pipeline `["gsk-ai-3d-mesh-gen", "gsk-blender-retopo-normal-bake", "gsk-3d-reuse-lod-and-gltf-pack"]`.
+- **2D / 2.5D / UI / VFX / Audio Assets:**
+  - `25d_stack`: `["gsk-batch-image-sheets", "gsk-cutout-defringe-watermark", "gsk-sprite-stacking-3d"]`
+  - `2d_character`: `["gsk-batch-image-sheets", "gsk-cutout-defringe-watermark", "gsk-spritesheet-ui-and-vfx"]` (+ `gsk-even-pixel-and-palette` for pixel art)
+  - `2d_environment`: `["gsk-batch-image-sheets", "gsk-cutout-defringe-watermark"]` (+ `gsk-even-pixel-and-palette` for pixel art)
+  - `ui_2d`: `["gsk-batch-image-sheets", "gsk-cutout-defringe-watermark", "gsk-spritesheet-ui-and-vfx"]`
+  - `vfx`: `["gsk-spritesheet-ui-and-vfx", "gsk-seven-layer-game-feel"]`
+  - `audio`: `["gsk-game-audio-sfx-bgm-voice"]`
+
+Record the summarized table in `docs/ART_BIBLE.md` (Section 6) so `gsk-wave-orchestrator` can dispatch `3D`, `2D/UI`, and `Audio` asset lanes cleanly in Chapter 04.
 
 ### 2. Author the Master Color Palette (`data/palette.json`)
 
@@ -154,6 +174,14 @@ req = json.loads(Path('requirements.json').read_text(encoding='utf-8'))
 pal = json.loads(Path('data/palette.json').read_text(encoding='utf-8'))
 lex = json.loads(Path('data/lexicon.json').read_text(encoding='utf-8'))
 pol = json.loads(Path('data/asset_license_policy.json').read_text(encoding='utf-8'))
+man = json.loads(Path('assets/asset_manifest.json').read_text(encoding='utf-8'))
+
+valid_cats = {'3d_character','3d_prop','3d_environment','25d_stack','2d_character','2d_environment','ui_2d','vfx','audio'}
+assert 'pipeline_routes' in man and isinstance(man.get('assets'), list), 'Invalid asset_manifest.json'
+for item in man['assets']:
+    assert item.get('category') in valid_cats, f'Invalid asset category: {item}'
+    if item['category'] == '3d_character':
+        assert item.get('rig_archetype') in {'humanoid','quadruped','winged_monster','robot'}, f'Missing rig_archetype: {item}'
 
 hex_re = re.compile(r'^#[0-9A-Fa-f]{6}$')
 swatches = [c for grp in pal['roles'].values() for c in grp]
