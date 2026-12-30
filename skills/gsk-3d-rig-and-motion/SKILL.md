@@ -41,7 +41,32 @@ python adapters/detect_env.py --capability blender --json
 | **Tier B (Open Blender + BVH)** | Blender `Rigify` / metarigs + `keemap` BVH retargeting + `wiggle_2` + CC0/Mixamo-compatible BVH library | All 4 archetypes via metarig templates and scripted bone mapping | Machines without local `AnyRig` weights or when matching existing mocap libraries. |
 | **Tier C (Procedural Fallback)** | Engine-side hierarchical transform animation (bobbing, recoil, wheel spin, segmented pivot rotation) | `robot`, props, simple creatures | Zero-DCC environments or ultra-low-spec mobile crowds. |
 
-> **GPU Guard:** Wrap any local neural auto-rigging (`UniRig`) or text-to-motion (`MoMask` / `AnyTop`) inference in `python adapters/vram_guard.py --unload-ollama --run ...` to prevent CUDA OOM against local LLM services.
+> **GPU Guard:** Wrap any local neural auto-rigging (`UniRig`) or text-to-motion (`MoMask` / `AnyTop`) inference in `python adapters/vram_guard.py --unload-ollama --run ...` to prevent CUDA OOM against local LLM services (`anyrig.py` also automatically unloads Ollama before heavy GPU inference).
+
+### Tier A `AnyRig` CLI Reference (`detect_env.py --capability rig_3d`)
+
+Resolve `<ANYRIG_PY>` (`config.python`) and `<ANYRIG_CLI>` (`config.entry`) from `python adapters/detect_env.py --capability rig_3d --json`:
+
+```bash
+# 1. Health check (GPU VRAM, Blender 5.1, UniRig / MoMask / AnyTop weights)
+"<ANYRIG_PY>" "<ANYRIG_CLI>" doctor
+
+# 2. Full Pipeline by Archetype (auto-exports *_rig_preview.png & *_anim_preview.png)
+# Winged / deformed monster (hooved legs, wings, tail):
+"<ANYRIG_PY>" "<ANYRIG_CLI>" pipeline --input "<mesh.glb>" --output "<out_anim.glb>" --archetype winged_monster --clips idle,walk,run,fly --wiggle
+
+# Quadruped (4-legged / hooved):
+"<ANYRIG_PY>" "<ANYRIG_CLI>" pipeline --input "<mesh.glb>" --output "<out_anim.glb>" --archetype quadruped --clips idle,walk,gallop --wiggle
+
+# Robot / Mech (100% rigid bone parenting, zero mesh stretching; add --split-loose if merged mesh):
+"<ANYRIG_PY>" "<ANYRIG_CLI>" pipeline --input "<mesh.glb>" --output "<out_anim.glb>" --archetype robot --split-loose --clips idle,walk,turret_scan,recoil
+
+# Humanoid (UniRig + MoMask text-to-motion from English prompt):
+"<ANYRIG_PY>" "<ANYRIG_CLI>" pipeline --input "<mesh.glb>" --output "<out_anim.glb>" --archetype humanoid --prompt "a person walks forward and swings a sword"
+
+# 3. Retarget an existing BVH mocap clip onto any rigged skeleton:
+"<ANYRIG_PY>" "<ANYRIG_CLI>" animate --input "<rigged.glb>" --bvh "<clip.bvh>" --output "<out_anim.glb>" --clip-name "Walk"
+```
 
 ## Step-by-Step Procedure
 

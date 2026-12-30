@@ -3,8 +3,12 @@ name: gsk-router
 chapter: "00_orchestration"
 description: >-
   Master entry-point and Fast-Dispatch router for Games Academy (41 gsk-*
-  skills). Probes 3-Tier env, selects 1 of 5 profiles, enforces <= 5
-  skills/phase, and runs Fast-Track or Full pipelines.
+  skills). Activate for any game development task: creating a new game,
+  building 2D/2.5D/3D game assets (vector-to-ImageSet concept, Meshy/Hunyuan3D
+  mesh gen, Blender retopo/normal bake, AnyRig auto-rigging/animation, audio),
+  gameplay/balance, QA, 60 FPS optimization, or export. Probes 3-Tier env,
+  selects 1 of 5 profiles, enforces <= 5 skills/phase, and runs Fast-Track or
+  Full pipelines.
 ---
 
 # Games Academy Master Router (`gsk-router`)
