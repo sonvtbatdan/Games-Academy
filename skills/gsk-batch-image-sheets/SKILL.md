@@ -114,7 +114,7 @@ Structure every Tier A / Tier B batch manifest under `work/batch_specs/<batch_id
 
 ### 5. Lock Backgrounds, Archive Immutably & Split Copies
 
-- For transparent cutout workflows (especially on Pro/Plus lanes), specify `"isolated on clean transparent background, alpha = 0, crisp edges, no cast floor shadow"` — or, when the project's cutout contract mandates chroma keying, specify `"flat unlit solid magenta #FF00FF background, zero magenta reflection on subject"`.
+- For transparent workflows (especially on Pro/Plus lanes), specify `"isolated on clean transparent background, alpha = 0, crisp edges, no cast floor shadow"` — Pro/Plus accounts natively output true transparent RGBA PNGs, so downstream `gsk-cutout-defringe-watermark` skips background removal and only runs watermark removal + auto-trim. When the project's cutout contract explicitly mandates chroma keying, specify `"flat unlit solid magenta #FF00FF background, zero magenta reflection on subject"`.
 - For animated sequences (e.g., idle loops, torches, water ripples), set `"format": "gif"` and pass the resulting multi-frame GIF straight into `gsk-cutout-defringe-watermark` before slicing frames.
 - Copy generated sheets from `config.default_output_dir` into `art/originals/sheets/<sheet_id>.png` and record SHA-256 hashes + generation provenance in `data/asset_manifest.json`.
 - Slice **working copies** into `work/sliced/<asset_id>.png` using alpha-density valleys (zero-occupancy troughs between rows and columns) so slight off-grid drift never nicks weapon tips or capes.

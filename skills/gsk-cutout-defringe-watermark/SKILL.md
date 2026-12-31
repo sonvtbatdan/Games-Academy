@@ -42,7 +42,9 @@ python adapters/detect_env.py --capability cutout --json
 - **Tier A (`tier == "A"`, Local Studio Watermark Remover + GPU Cutout Runner):**
   - Read the `watermark` (`exe`) and local cutout runner (`python` + `entry`) fields returned in the `detect_env.py` JSON output.
   - **Step 1 (Watermark Removal — PNG & GIF):** Run `"<watermark_exe>" --input work/staged/raw.png --output work/clean_wm/raw.png` (supports both static PNG and multi-frame GIF via deterministic reverse-alpha-blending without inpainting blur).
-  - **Step 2 (GPU Cutout):** Run `"<cutout_python>" "<cutout_entry>" --cli --model <model> --input work/clean_wm/raw.png --output work/cutout/raw.png`.
+  - **Step 2 (Native-Alpha Fast-Path vs GPU Cutout):**
+    - **Pro/Plus Native Transparent PNG Fast-Path (SKIP Cutout):** Pro/Plus accounts on the Tier A image generator (`AnyImageSet`) natively output true transparent RGBA PNGs (`alpha == 0` background) when prompted with `transparent, alpha = 0`. Always inspect the image's alpha channel first (`mode == "RGBA"` and transparent corners/margins): **when native transparency is already present, SKIP GPU background removal completely** — only run Step 1 (watermark removal) + optional stray-island/EDT check + auto-trim! Running GPU cutout on already-transparent PNGs wastes GPU time and risks eroding crisp ink outlines or soft translucent details.
+    - **Opaque Backdrop Fallback (GPU Cutout):** Only when the raw image is opaque (e.g. Free-tier lane, chroma backdrop, or noisy scene), run `"<cutout_python>" "<cutout_entry>" --cli --model <model> --input work/clean_wm/raw.png --output work/cutout/raw.png`.
   - Release conflicting heavy GPU services (via `adapters/vram_guard.py`) before batching `birefnet-massive` on `<= 16 GB` VRAM GPUs.
 - **Tier B (`tier == "B"`, Open CLI `rembg` + Python Reverse-Alpha Cleaner):**
   - Run `rembg i -m isnet-anime work/clean_wm/raw.png work/cutout/raw.png` (or `birefnet-general` / `bria-rmbg` ONNX weights), preceded by a deterministic reverse-alpha unblending pass when known corner overlay templates are present.
@@ -74,7 +76,8 @@ Choose the extraction strategy based on asset type and backdrop contrast:
 
 | Asset / Backdrop Profile | Recommended Method | Why |
 |---|---|---|
-| 2D sprites, anime/stylized characters, pixel-art sheets | `isnet-anime` | Preserves crisp illustrated linework and thin accessories without eroding outlines. |
+| Pro/Plus native transparent RGBA PNG (`alpha == 0` backdrop) | **Skip cutout — Watermark removal + auto-trim only** | Native alpha from Pro/Plus lanes is already crisp; running AI cutout is unnecessary and risks chewing thin ink lines or translucent effects. |
+| 2D sprites, anime/stylized characters, pixel-art sheets (opaque backdrop) | `isnet-anime` | Preserves crisp illustrated linework and thin accessories without eroding outlines. |
 | Dark-fantasy props on dark/noisy/complex backdrops | `birefnet-massive` | High-resolution global context separates low-contrast dark silhouettes from dark smoke/fog. |
 | Hard-surface UI icons, weapons, architectural props | `bria-rmbg` | Produces razor-clean hard silhouettes with minimal soft alpha fog. |
 | Explicit `#FF00FF` chroma-key renders (strict palette workflows) | Magenta Unmixing | Solves exact per-pixel foreground alpha and strips pink spill from edge pixels (`magenta_spill == 0`). |
